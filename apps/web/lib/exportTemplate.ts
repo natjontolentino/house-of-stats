@@ -248,7 +248,7 @@ function leaderCell(bundle: GameBundle, category: LeaderCategory, leader: GameLe
   const align = side === "away" ? "left" : "right";
   if (!leader) return `<div></div>`;
   const player = bundle.players[leader.playerId];
-  const photo = photoBox(player?.full_name ?? "?", player?.photo_url, 58);
+  const photo = photoBox(player?.full_name ?? "?", player?.photo_url, 54);
   const text = `<div style="min-width:0;flex:1;text-align:${align}">
       <div style="font-size:22px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(playerName(bundle, leader.playerId))}</div>
       <div style="font-size:35px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums">${esc(leaderStat(category, leader))}</div>
@@ -275,14 +275,14 @@ export function renderGraphicHtml(bundle: GameBundle, liveState: LiveGameState):
   const columns = "grid-template-columns:1fr 168px 1fr;column-gap:20px;";
 
   const teamColumn = (team: GameBundle["homeTeam"], score: number, dim: boolean, won: boolean) => `<div style="text-align:center;min-width:0;opacity:${dim ? 0.55 : 1}">
-      ${teamBadge(team, 66)}
+      ${teamBadge(team, 58)}
       <div style="font-size:26px;font-weight:700;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(team.name)}</div>
-      <div style="font-size:96px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums">${score}</div>
+      <div style="font-size:88px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums">${score}</div>
       <div style="height:5px;width:${won ? 64 : 0}px;margin:6px auto 0;border-radius:3px;background:${GRAPHIC_ACCENT}"></div>
     </div>`;
 
   const rows = LEADER_ROWS.map(
-    ({ category, label }) => `<div style="display:grid;${columns}align-items:center;padding:5px 14px;border-radius:16px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.07)">
+    ({ category, label }) => `<div style="display:grid;${columns}align-items:center;padding:4px 14px;border-radius:16px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.07)">
       ${leaderCell(bundle, category, awayLeaders[category], "away")}
       <div style="text-align:center"><span style="display:inline-block;padding:7px 14px;border-radius:999px;background:rgba(215,90,44,0.2);border:1px solid rgba(215,90,44,0.5);color:#ffa27a;font-size:15px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase">${esc(label)}</span></div>
       ${leaderCell(bundle, category, homeLeaders[category], "home")}
@@ -304,7 +304,7 @@ export function renderGraphicHtml(bundle: GameBundle, liveState: LiveGameState):
 
       <div style="position:relative;display:flex;flex-direction:column;height:100%;padding:34px 52px 28px;box-sizing:border-box">
         <div style="display:flex;align-items:center;justify-content:center;gap:16px">
-          ${leagueLogoPlates([bundle.league.logo_url, bundle.settings.secondary_logo_url], 68)}
+          ${leagueLogoPlates([bundle.league.logo_url, bundle.settings.secondary_logo_url], 60)}
           <div style="font-size:38px;font-weight:800;letter-spacing:0.5px">${esc(bundle.league.name)}</div>
         </div>
         <div style="text-align:center;margin-top:10px">
@@ -314,7 +314,7 @@ export function renderGraphicHtml(bundle: GameBundle, liveState: LiveGameState):
         <div style="margin-top:16px;padding:16px 26px 12px;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,0.11),rgba(255,255,255,0.03));border:1px solid rgba(255,255,255,0.16);box-shadow:0 18px 40px rgba(0,0,0,0.35)">
           <div style="display:grid;grid-template-columns:1fr 90px 1fr;align-items:start">
             ${teamColumn(bundle.awayTeam, awayScore, homeWon, awayWon)}
-            <div style="text-align:center;font-size:46px;color:rgba(255,255,255,0.35);padding-top:118px">–</div>
+            <div style="text-align:center;font-size:46px;color:rgba(255,255,255,0.35);padding-top:104px">–</div>
             ${teamColumn(bundle.homeTeam, homeScore, awayWon, homeWon)}
           </div>
         </div>
@@ -325,7 +325,7 @@ export function renderGraphicHtml(bundle: GameBundle, liveState: LiveGameState):
           <div style="flex:1;height:1px;background:rgba(255,255,255,0.2)"></div>
         </div>
 
-        <div style="display:flex;flex-direction:column;gap:7px">${rows}</div>
+        <div style="display:flex;flex-direction:column;gap:6px">${rows}</div>
 
         <div style="margin-top:auto;padding-top:8px;text-align:center;font-size:14px;font-weight:700;letter-spacing:6px;color:rgba(255,255,255,0.4)">HOUSE OF STATS</div>
       </div>
