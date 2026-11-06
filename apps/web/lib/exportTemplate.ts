@@ -1,5 +1,6 @@
 import type { GameBundle } from "./gameData";
 import { formatPhTime } from "./time";
+import { avatarColor, initialsOf } from "./avatar";
 import type { LiveGameState } from "@courtstats/shared";
 import {
   computeScoreByPeriod,
@@ -202,6 +203,8 @@ const LEADER_ROWS: Array<{ category: LeaderCategory; label: string }> = [
   { category: "threePointMade", label: "3PT made" },
 ];
 
+const GRAPHIC_ACCENT = "#d75a2c";
+
 function leaderStat(category: LeaderCategory, leader: GameLeader): string {
   if (category === "fieldGoalPct") {
     return `${(leader.value * 100).toFixed(1)}% (${leader.made}/${leader.attempted})`;
@@ -209,42 +212,80 @@ function leaderStat(category: LeaderCategory, leader: GameLeader): string {
   return String(leader.value);
 }
 
-/** One team's leader in one category, or an empty cell when there isn't one. */
-function leaderCell(bundle: GameBundle, category: LeaderCategory, leader: GameLeader | null, align: "left" | "right"): string {
-  const cellStyle = `text-align:${align};min-width:0;`;
-  if (!leader) return `<div style="${cellStyle}"></div>`;
-  return `<div style="${cellStyle}">
-      <div style="font-size:23px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(playerName(bundle, leader.playerId))}</div>
-      <div style="font-size:34px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums">${esc(leaderStat(category, leader))}</div>
-    </div>`;
+/**
+ * A square photo box for a player. The initials (on the player's own colour)
+ * sit underneath and the photo covers them, so a missing or failed photo
+ * simply leaves the initials showing rather than a broken image.
+ */
+function photoBox(name: string, photoUrl: string | null | undefined, size: number): string {
+  const photo = photoUrl
+    ? `<img src="${esc(photoUrl)}" alt="" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" />`
+    : "";
+  return `<div style="position:relative;flex:none;width:${size}px;height:${size}px;border-radius:14px;overflow:hidden;background:${avatarColor(name)};border:2px solid rgba(255,255,255,0.35);box-shadow:0 6px 16px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:${Math.round(size * 0.38)}px;font-weight:800;color:white">${esc(initialsOf(name))}${photo}</div>`;
 }
 
-/** Shareable JPEG graphic — spec 12.2. Final score plus each team's game leaders, sized for social media. */
+/** A team's logo in a round badge, or its short name when it has no logo (or the logo fails to load). */
+function teamBadge(team: { short_name: string; logo_url: string | null }, size: number): string {
+  const logo = team.logo_url
+    ? `<img src="${esc(team.logo_url)}" alt="" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:${Math.round(size * 0.1)}px;box-sizing:border-box" />`
+    : "";
+  return `<div style="position:relative;width:${size}px;height:${size}px;border-radius:50%;overflow:hidden;background:linear-gradient(145deg,#34345a,#22223a);border:2px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:${Math.round(size * 0.27)}px;font-weight:800;letter-spacing:1px;color:white;margin:0 auto">${esc(team.short_name)}${logo}</div>`;
+}
+
+/** The league's logo, or both logos side by side when it has a second, each on its own light plate so any artwork reads on the dark background. */
+function leagueLogoPlates(urls: Array<string | null | undefined>, size: number): string {
+  return urls
+    .filter((u): u is string => !!u)
+    .map(
+      (url) =>
+        `<div style="flex:none;width:${size}px;height:${size}px;border-radius:16px;background:rgba(255,255,255,0.95);box-shadow:0 6px 18px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;overflow:hidden"><img src="${esc(url)}" alt="" onerror="this.parentElement.remove()" style="width:100%;height:100%;object-fit:contain;padding:7px;box-sizing:border-box" /></div>`,
+    )
+    .join("");
+}
+
+/** One team's leader in one category: a photo box beside the name and number, mirrored so the photos sit on the outer edges. Empty when there is no leader. */
+function leaderCell(bundle: GameBundle, category: LeaderCategory, leader: GameLeader | null, side: "away" | "home"): string {
+  const align = side === "away" ? "left" : "right";
+  if (!leader) return `<div></div>`;
+  const player = bundle.players[leader.playerId];
+  const photo = photoBox(player?.full_name ?? "?", player?.photo_url, 58);
+  const text = `<div style="min-width:0;flex:1;text-align:${align}">
+      <div style="font-size:22px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(playerName(bundle, leader.playerId))}</div>
+      <div style="font-size:35px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums">${esc(leaderStat(category, leader))}</div>
+    </div>`;
+  return `<div style="display:flex;align-items:center;gap:14px;min-width:0">${side === "away" ? photo + text : text + photo}</div>`;
+}
+
+/** Shareable JPEG graphic — spec 12.2. Final score plus each team's game leaders (with photos), sized for social media. */
 export function renderGraphicHtml(bundle: GameBundle, liveState: LiveGameState): string {
   const players = Object.values(liveState.players);
   const awayLeaders = computeTeamLeaders(players, bundle.game.away_team_id);
   const homeLeaders = computeTeamLeaders(players, bundle.game.home_team_id);
 
+  const live = bundle.game.status === "in_progress";
   const statusLabel =
-    bundle.game.status === "finalized"
-      ? "Final"
-      : bundle.game.status === "in_progress"
-        ? `Live — Period ${liveState.currentPeriod}`
-        : "Scheduled";
+    bundle.game.status === "finalized" ? "Final" : live ? `Live — Period ${liveState.currentPeriod}` : "Scheduled";
 
-  const columns = "grid-template-columns:1fr 150px 1fr;column-gap:24px;";
+  const awayScore = liveState.away.score;
+  const homeScore = liveState.home.score;
+  const finished = bundle.game.status === "finalized";
+  const awayWon = finished && awayScore > homeScore;
+  const homeWon = finished && homeScore > awayScore;
 
-  const teamBlock = (team: GameBundle["homeTeam"], score: number) => `<div style="text-align:center;min-width:0">
-      <div style="height:84px">${logoImg(team.logo_url, 84)}</div>
-      <div style="font-size:28px;font-weight:700;opacity:0.9;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(team.name)}</div>
-      <div style="font-size:104px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums">${score}</div>
+  const columns = "grid-template-columns:1fr 168px 1fr;column-gap:20px;";
+
+  const teamColumn = (team: GameBundle["homeTeam"], score: number, dim: boolean, won: boolean) => `<div style="text-align:center;min-width:0;opacity:${dim ? 0.55 : 1}">
+      ${teamBadge(team, 66)}
+      <div style="font-size:26px;font-weight:700;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(team.name)}</div>
+      <div style="font-size:96px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums">${score}</div>
+      <div style="height:5px;width:${won ? 64 : 0}px;margin:6px auto 0;border-radius:3px;background:${GRAPHIC_ACCENT}"></div>
     </div>`;
 
   const rows = LEADER_ROWS.map(
-    ({ category, label }) => `<div style="display:grid;${columns}align-items:center;padding:6px 0;border-top:1px solid rgba(255,255,255,0.14)">
-      ${leaderCell(bundle, category, awayLeaders[category], "right")}
-      <div style="text-align:center;font-size:17px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#e8845a">${esc(label)}</div>
-      ${leaderCell(bundle, category, homeLeaders[category], "left")}
+    ({ category, label }) => `<div style="display:grid;${columns}align-items:center;padding:5px 14px;border-radius:16px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.07)">
+      ${leaderCell(bundle, category, awayLeaders[category], "away")}
+      <div style="text-align:center"><span style="display:inline-block;padding:7px 14px;border-radius:999px;background:rgba(215,90,44,0.2);border:1px solid rgba(215,90,44,0.5);color:#ffa27a;font-size:15px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase">${esc(label)}</span></div>
+      ${leaderCell(bundle, category, homeLeaders[category], "home")}
     </div>`,
   ).join("");
 
@@ -255,20 +296,39 @@ export function renderGraphicHtml(bundle: GameBundle, liveState: LiveGameState):
     <style>body { margin: 0; font-family: Arial, sans-serif; }</style>
   </head>
   <body>
-    <div style="width:1080px;height:1080px;background:linear-gradient(135deg,#1a1a2e,#16213e);color:white;display:flex;flex-direction:column;padding:48px 60px;box-sizing:border-box">
-      <div style="display:flex;align-items:center;justify-content:center;gap:16px;height:64px">
-        ${logoImg(bundle.league.logo_url, 64)}${logoImg(bundle.settings.secondary_logo_url, 64)}
-        <div style="font-size:34px;font-weight:800">${esc(bundle.league.name)}</div>
-      </div>
-      <div style="text-align:center;font-size:24px;letter-spacing:3px;text-transform:uppercase;opacity:0.7;margin:10px 0 18px">${esc(statusLabel)}</div>
+    <div style="position:relative;width:1080px;height:1080px;overflow:hidden;background:linear-gradient(150deg,#1a1a2e 0%,#16213e 55%,#12121f 100%);color:white;box-sizing:border-box">
+      <div style="position:absolute;right:-200px;top:-220px;width:620px;height:620px;border-radius:50%;background:radial-gradient(circle,rgba(215,90,44,0.42),rgba(215,90,44,0) 66%)"></div>
+      <div style="position:absolute;left:-220px;bottom:-240px;width:560px;height:560px;border-radius:50%;background:radial-gradient(circle,rgba(58,123,213,0.22),rgba(58,123,213,0) 68%)"></div>
+      <div style="position:absolute;left:50%;top:330px;width:700px;height:700px;margin-left:-350px;border:3px solid rgba(255,255,255,0.045);border-radius:50%"></div>
+      <div style="position:absolute;left:0;right:0;top:680px;height:3px;background:rgba(255,255,255,0.04)"></div>
 
-      <div style="display:grid;${columns}align-items:start">
-        ${teamBlock(bundle.awayTeam, liveState.away.score)}
-        <div style="text-align:center;font-size:44px;opacity:0.45;padding-top:150px">–</div>
-        ${teamBlock(bundle.homeTeam, liveState.home.score)}
-      </div>
+      <div style="position:relative;display:flex;flex-direction:column;height:100%;padding:34px 52px 28px;box-sizing:border-box">
+        <div style="display:flex;align-items:center;justify-content:center;gap:16px">
+          ${leagueLogoPlates([bundle.league.logo_url, bundle.settings.secondary_logo_url], 68)}
+          <div style="font-size:38px;font-weight:800;letter-spacing:0.5px">${esc(bundle.league.name)}</div>
+        </div>
+        <div style="text-align:center;margin-top:10px">
+          <span style="display:inline-block;padding:5px 20px;border-radius:999px;background:${live ? "rgba(240,70,70,0.22)" : "rgba(255,255,255,0.1)"};color:${live ? "#ff8a8a" : "rgba(255,255,255,0.85)"};font-size:20px;font-weight:800;letter-spacing:4px;text-transform:uppercase">${esc(statusLabel)}</span>
+        </div>
 
-      <div style="margin-top:auto">${rows}</div>
+        <div style="margin-top:16px;padding:16px 26px 12px;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,0.11),rgba(255,255,255,0.03));border:1px solid rgba(255,255,255,0.16);box-shadow:0 18px 40px rgba(0,0,0,0.35)">
+          <div style="display:grid;grid-template-columns:1fr 90px 1fr;align-items:start">
+            ${teamColumn(bundle.awayTeam, awayScore, homeWon, awayWon)}
+            <div style="text-align:center;font-size:46px;color:rgba(255,255,255,0.35);padding-top:118px">–</div>
+            ${teamColumn(bundle.homeTeam, homeScore, awayWon, homeWon)}
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:16px;margin:16px 0 10px">
+          <div style="flex:1;height:1px;background:rgba(255,255,255,0.2)"></div>
+          <div style="font-size:16px;font-weight:800;letter-spacing:5px;color:#ffa27a">GAME LEADERS</div>
+          <div style="flex:1;height:1px;background:rgba(255,255,255,0.2)"></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:7px">${rows}</div>
+
+        <div style="margin-top:auto;padding-top:8px;text-align:center;font-size:14px;font-weight:700;letter-spacing:6px;color:rgba(255,255,255,0.4)">HOUSE OF STATS</div>
+      </div>
     </div>
   </body>
 </html>`;
