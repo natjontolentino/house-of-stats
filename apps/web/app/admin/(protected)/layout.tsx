@@ -38,6 +38,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </nav>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <LeagueSwitcher leagues={ctx.leagues} currentId={ctx.league.id} action={selectLeagueAction} />
+            <Link href="/admin#new-league" style={{ color: "var(--accent)", fontSize: 13, fontWeight: 700 }}>
+              + New league
+            </Link>
             <Link href="/"style={{ color: "rgba(255,255,255,0.7)", fontSize: 13 }}>
               View site
             </Link>

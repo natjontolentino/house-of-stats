@@ -27,7 +27,7 @@ function slugify(name: string): string {
 
 export async function createLeagueAction(formData: FormData) {
   const name = formData.get("name");
-  if (typeof name !== "string" || name.trim().length === 0) return;
+  if (typeof name !== "string" || name.trim().length === 0) redirect("/admin?createError=name#new-league");
 
   const supabase = createSupabaseAdminClient();
   const baseSlug = slugify(name) || "league";
@@ -38,7 +38,7 @@ export async function createLeagueAction(formData: FormData) {
     const { data } = await supabase.from("league").insert({ name: name.trim(), slug }).select("id").single();
     league = data;
   }
-  if (!league) return;
+  if (!league) redirect("/admin?createError=failed#new-league");
 
   const today = new Date();
   const end = new Date(today);

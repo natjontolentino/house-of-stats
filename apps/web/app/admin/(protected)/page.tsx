@@ -4,7 +4,12 @@ import { createLeagueAction } from "./leagueSwitchActions";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminDashboard() {
+const CREATE_ERRORS: Record<string, string> = {
+  name: "Enter a name for the new league.",
+  failed: "The league couldn't be created. Nothing was changed — please try again.",
+};
+
+export default async function AdminDashboard({ searchParams }: { searchParams: { createError?: string } }) {
   const { league } = await getAdminLeagueContext();
 
   return (
@@ -41,11 +46,18 @@ export default async function AdminDashboard() {
         </Link>
       </div>
 
-      <h2 className="section-title">Add another league</h2>
+      <h2 className="section-title" id="new-league">
+        Add another league
+      </h2>
+      {searchParams.createError && CREATE_ERRORS[searchParams.createError] && (
+        <p role="alert" className="card" style={{ padding: "10px 14px", marginBottom: 10, maxWidth: 480, color: "var(--red)", fontSize: 13.5 }}>
+          {CREATE_ERRORS[searchParams.createError]}
+        </p>
+      )}
       <form action={createLeagueAction} className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12, maxWidth: 480 }}>
         <p style={{ fontSize: 13, color: "var(--muted)", margin: 0 }}>
-          Creates a new league with a first season and switches the admin to it. Then add its logo, teams, and a
-          mobile login code from the League tab.
+          Creates a brand-new league with a first season and switches the admin to it — your other leagues are not
+          touched. Then add its logo, teams, and a mobile login code from the League tab.
         </p>
         <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <span style={{ fontSize: 13, fontWeight: 600 }}>New league name</span>

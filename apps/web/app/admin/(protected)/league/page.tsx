@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createSupabaseAdminClient } from "../../../../lib/supabaseAdminClient";
 import { getAdminLeagueContext } from "../../../../lib/adminLeague";
 import { updateLeagueAction, setLeagueLoginCodeAction, updateClockSettingsAction, deleteLeagueAction } from "./actions";
@@ -33,13 +34,17 @@ export default async function AdminLeaguePage({
 
   return (
     <main className="page" style={{ maxWidth: 480 }}>
-      <h1 style={{ fontSize: 22, margin: "4px 0 20px" }}>League</h1>
+      <h1 style={{ fontSize: 22, margin: "4px 0 12px" }}>League</h1>
+      <p className="card" style={{ padding: "10px 14px", margin: "0 0 16px", fontSize: 13.5, background: "var(--amber-bg)", borderColor: "var(--amber)" }}>
+        You are editing <strong>{league?.name}</strong>. Changing the name below <strong>renames this league</strong> — it does
+        not create a new one. To add a different league, use <Link href="/admin#new-league">Add another league</Link>.
+      </p>
 
       <form action={updateLeagueAction} className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
         <input type="hidden" name="leagueId" value={leagueId} />
 
         <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          <span style={{ fontSize: 13, fontWeight: 600 }}>League name</span>
+          <span style={{ fontSize: 13, fontWeight: 600 }}>Name of this league</span>
           <input
             type="text"
             name="name"
@@ -78,7 +83,7 @@ export default async function AdminLeaguePage({
         </div>
 
         <button type="submit" className="button-primary" style={{ alignSelf: "flex-start" }}>
-          Save
+          Save changes to this league
         </button>
       </form>
 
