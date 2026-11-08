@@ -1,6 +1,6 @@
 import type { GameBundle } from "../lib/gameData";
 import type { GameEvent } from "@courtstats/shared";
-import { filterVoidedEvents, displayPlayerName } from "@courtstats/shared";
+import { filterVoidedEvents, displayPlayerName, isCorrectionEvent } from "@courtstats/shared";
 
 function playerName(bundle: GameBundle, playerId: string): string | undefined {
   const player = bundle.players[playerId];
@@ -10,6 +10,11 @@ function playerName(bundle: GameBundle, playerId: string): string | undefined {
 /** A zone tag just annotates the shot before it, so it never gets a play-by-play line of its own. */
 export function isPlayByPlayEvent(evt: GameEvent): boolean {
   return evt.event_type !== "shot_zone";
+}
+
+/** Plays added after the game by the organizer say so, so they aren't mistaken for live-tracked ones. */
+function correctionNote(evt: GameEvent): string {
+  return isCorrectionEvent(evt) ? " (added after the game)" : "";
 }
 
 export function describeEvent(evt: GameEvent, bundle: GameBundle): string {
@@ -25,11 +30,11 @@ export function describeEvent(evt: GameEvent, bundle: GameBundle): string {
     case "shot_made":
       return `${who} made a ${(evt.payload as { points: number }).points}-pointer.`;
     case "shot_missed":
-      return `${who} missed a ${(evt.payload as { points: number }).points}-point attempt.`;
+      return `${who} missed a ${(evt.payload as { points: number }).points}-point attempt.${correctionNote(evt)}`;
     case "free_throw_made":
       return `${who} made a free throw.`;
     case "free_throw_missed":
-      return `${who} missed a free throw.`;
+      return `${who} missed a free throw.${correctionNote(evt)}`;
     case "rebound": {
       const kind = (evt.payload as { kind: string }).kind;
       return `${who} grabbed a${kind === "offensive" ? "n offensive" : " defensive"} rebound.`;

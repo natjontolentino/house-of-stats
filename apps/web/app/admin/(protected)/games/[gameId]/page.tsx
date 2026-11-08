@@ -27,6 +27,19 @@ export default async function EditGamePage({ params }: { params: { gameId: strin
       </p>
       <h1 style={{ fontSize: 22, margin: "0 0 20px" }}>Edit game</h1>
 
+      {hasEvents && (
+        <Link
+          href={`/admin/games/${game.id}/stats`}
+          className="card"
+          style={{ display: "block", padding: "12px 16px", marginBottom: 16, textDecoration: "none", color: "var(--text)" }}
+        >
+          <div style={{ fontWeight: 700, marginBottom: 2 }}>Correct stats →</div>
+          <div style={{ fontSize: 13, color: "var(--muted)" }}>
+            The stat-keeper missed some plays (for example missed shots)? Add them here after the game.
+          </div>
+        </Link>
+      )}
+
       <form action={updateGameAction} className="card" style={{ padding: 18, display: "flex", flexDirection: "column", gap: 14 }}>
         <input type="hidden" name="gameId" value={game.id} />
 

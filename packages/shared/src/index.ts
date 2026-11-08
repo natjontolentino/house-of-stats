@@ -23,3 +23,4 @@ export * from "./logic/shotZones";
 
 export * from "./seed/seedData";
 export * from "./logic/topPlayers";
+export * from "./logic/corrections";
