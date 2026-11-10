@@ -13,6 +13,7 @@ import {
 } from "@courtstats/shared";
 
 export interface FeedTeam {
+  id: string;
   name: string;
   shortName: string;
   logoUrl: string | null;
@@ -108,7 +109,7 @@ export async function buildFeedGames(games: Game[]): Promise<BuiltGame[]> {
     });
     const team = (id: string, score: number): FeedTeam => {
       const t = teamsById.get(id);
-      return { name: t?.name ?? "?", shortName: t?.short_name ?? "?", logoUrl: t?.logo_url ?? null, score };
+      return { id, name: t?.name ?? "?", shortName: t?.short_name ?? "?", logoUrl: t?.logo_url ?? null, score };
     };
     const finished = game.status === "finalized";
     const feed: FeedGame = {

@@ -81,10 +81,10 @@ export default async function SeasonStatsPage({
                   return (
                     <tr key={t.teamId}>
                       <td style={{ fontWeight: 700, whiteSpace: "nowrap" }}>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                        <Link href={`/teams/${t.teamId}`} style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "inherit", textDecoration: "none" }}>
                           <TeamLogo url={team?.logo_url} />
                           {team?.name ?? "?"}
-                        </span>
+                        </Link>
                       </td>
                       {TEAM_COLUMNS.map((c) => (
                         <td key={c.key}>{c.format(t)}</td>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { StandingsRow, Team } from "@courtstats/shared";
 import { TeamLogo } from "./TeamLogo";
 
@@ -32,10 +33,10 @@ export function StandingsTable({ standings, teamsById }: { standings: StandingsR
               <tr key={row.teamId}>
                 <td>{i + 1}</td>
                 <td style={{ fontWeight: 700 }}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <Link href={`/teams/${row.teamId}`} style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "inherit", textDecoration: "none" }}>
                     <TeamLogo url={team?.logo_url} />
                     {team?.name ?? row.teamId}
-                  </span>
+                  </Link>
                 </td>
                 <td>{row.gamesPlayed}</td>
                 <td>{row.wins}</td>

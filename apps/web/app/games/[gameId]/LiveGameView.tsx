@@ -58,7 +58,9 @@ export function LiveGameView({ bundle }: { bundle: GameBundle }) {
       <section style={{ marginTop: 28 }}>
         <h2 className="section-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <TeamLogo url={bundle.homeTeam.logo_url} size={24} />
-          {bundle.homeTeam.name}
+          <Link href={`/teams/${bundle.game.home_team_id}`} style={{ color: "inherit", textDecoration: "none" }}>
+            {bundle.homeTeam.name}
+          </Link>
         </h2>
         <BoxScoreTable bundle={bundle} teamId={bundle.game.home_team_id} liveState={liveState} events={events} />
       </section>
@@ -66,7 +68,9 @@ export function LiveGameView({ bundle }: { bundle: GameBundle }) {
       <section style={{ marginTop: 24 }}>
         <h2 className="section-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <TeamLogo url={bundle.awayTeam.logo_url} size={24} />
-          {bundle.awayTeam.name}
+          <Link href={`/teams/${bundle.game.away_team_id}`} style={{ color: "inherit", textDecoration: "none" }}>
+            {bundle.awayTeam.name}
+          </Link>
         </h2>
         <BoxScoreTable bundle={bundle} teamId={bundle.game.away_team_id} liveState={liveState} events={events} />
       </section>

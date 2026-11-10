@@ -133,10 +133,15 @@ export default async function LeaguePage({ params }: { params: { slug: string } 
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 10 }}>
           {teams.map((t) => (
-            <div key={t.id} className="card" style={{ padding: 12, display: "flex", alignItems: "center", gap: 10 }}>
+            <Link
+              key={t.id}
+              href={`/teams/${t.id}`}
+              className="card"
+              style={{ padding: 12, display: "flex", alignItems: "center", gap: 10, textDecoration: "none", color: "var(--text)" }}
+            >
               <TeamLogo url={t.logo_url} size={28} />
               <span style={{ fontWeight: 600, fontSize: 14 }}>{t.name}</span>
-            </div>
+            </Link>
           ))}
         </div>
       )}

@@ -50,7 +50,7 @@ export default async function PlayerPage({ params }: { params: { playerId: strin
             {team && (
               <>
                 <TeamLogo url={team.logo_url} size={18} />
-                <span>{team.name}</span>
+                <Link href={`/teams/${team.id}`}>{team.name}</Link>
               </>
             )}
             {league && (
