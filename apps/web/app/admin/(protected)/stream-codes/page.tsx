@@ -7,6 +7,7 @@ import {
   createStreamCodesAction,
   setStreamCodeStatusAction,
   removeStreamDeviceAction,
+  resetStreamPhonesAction,
   setMaxDevicesAction,
   setStreamExpiryAction,
   setStreamFeaturesAction,
@@ -185,6 +186,19 @@ export default async function AdminStreamCodesPage() {
                     {phones.length >= l.max_devices ? " (full)" : ""}
                   </span>
                 </div>
+
+                {phones.length > 0 && (
+                  <form>
+                    <input type="hidden" name="id" value={l.id} />
+                    <ConfirmButton
+                      message={`Reset phones for ${l.code}? All ${phones.length} phone(s) are removed from this code and lose access at their next check. The client can then activate the code again (e.g. after reinstalling the app).`}
+                      formAction={resetStreamPhonesAction}
+                      style={{ ...smallButton, cursor: "pointer" }}
+                    >
+                      Reset phones ({phones.length})
+                    </ConfirmButton>
+                  </form>
+                )}
 
                 {phones.length > 0 && (
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>

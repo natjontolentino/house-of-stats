@@ -89,6 +89,18 @@ export async function removeStreamDeviceAction(formData: FormData) {
   revalidatePath("/admin/stream-codes");
 }
 
+/**
+ * One click: removes every phone from this code, so the client can activate again straight away (e.g. after
+ * reinstalling the app or getting a new phone). Those phones lose access at their next check.
+ */
+export async function resetStreamPhonesAction(formData: FormData) {
+  const id = formData.get("id");
+  if (typeof id !== "string") return;
+  const supabase = createSupabaseAdminClient();
+  await supabase.from("stream_device").delete().eq("license_id", id);
+  revalidatePath("/admin/stream-codes");
+}
+
 /** How many phones the code may activate (e.g. raise from 3 to 4 for a spare phone). */
 export async function setMaxDevicesAction(formData: FormData) {
   const id = formData.get("id");
