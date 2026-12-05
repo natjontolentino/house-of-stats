@@ -8,13 +8,14 @@ import { STREAM_FEATURE_KEYS } from "./features";
 /** No 0/O, 1/I/L — codes get read out over the phone or typed from a chat message. */
 const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 
-const PRODUCTS = { hoops: "PHL", pickle: "PPL", hoops_adv: "PHA", hoops_vert: "PHV", hoops_vert_adv: "PVA" } as const;
+const PRODUCTS = { hoops: "PHL", pickle: "PPL", hoops_adv: "PHA", hoops_vert: "PHV", hoops_vert_adv: "PVA", pickle_adv: "PPA" } as const;
 type Product = keyof typeof PRODUCTS;
 
 /**
  * "PHL-…" for Pinoy Hoops Live, "PPL-…" for Pinoy Pickle Live, "PHA-…" for Pinoy Hoops Live Stream Advanced
  * (multi-camera), "PHV-…" for Pinoy Hoops Live Vertical (9:16 portrait), "PVA-…" for Pinoy Hoops Live Vertical
- * Advanced (9:16 + multi-camera), so the app is clear from the code itself.
+ * Advanced (9:16 + multi-camera), "PPA-…" for Pinoy Pickle Live Advanced (2 phones, split screen), so the app is
+ * clear from the code itself.
  */
 function newCode(product: Product): string {
   const part = () => Array.from({ length: 4 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
@@ -40,10 +41,13 @@ export async function createStreamCodesAction(formData: FormData) {
   const quantity = Math.round(Number(formData.get("quantity") ?? 1));
   const chosen = formData.get("product");
   const product: Product =
-    chosen === "pickle" || chosen === "hoops_adv" || chosen === "hoops_vert" || chosen === "hoops_vert_adv" ? chosen : "hoops";
-  // Blank = the app's usual: 3 for the multi-camera apps (1 main + 2 camera phones), 1 for the single-camera apps.
+    chosen === "pickle" || chosen === "hoops_adv" || chosen === "hoops_vert" || chosen === "hoops_vert_adv" || chosen === "pickle_adv"
+      ? chosen
+      : "hoops";
+  // Blank = the app's usual: 3 for the Hoops multi-camera apps (1 main + 2 camera phones), 2 for Pickle Advanced
+  // (main + PHONE 2), 1 for the single-camera apps.
   const multiCam = product === "hoops_adv" || product === "hoops_vert_adv";
-  const devices = maxDevices(formData.get("maxDevices") || null) ?? (multiCam ? 3 : 1);
+  const devices = maxDevices(formData.get("maxDevices") || null) ?? (multiCam ? 3 : product === "pickle_adv" ? 2 : 1);
   if (typeof label !== "string" || label.trim().length === 0) return;
   if (!Number.isFinite(quantity) || quantity < 1 || quantity > 20) return;
 

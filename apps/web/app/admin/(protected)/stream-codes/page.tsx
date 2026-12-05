@@ -26,7 +26,7 @@ interface StreamLicense {
   id: string;
   code: string;
   label: string;
-  product: "hoops" | "pickle" | "hoops_adv" | "hoops_vert" | "hoops_vert_adv";
+  product: "hoops" | "pickle" | "hoops_adv" | "hoops_vert" | "hoops_vert_adv" | "pickle_adv";
   league_id: string | null;
   expires_at: string | null;
   status: "active" | "revoked";
@@ -77,9 +77,9 @@ export default async function AdminStreamCodesPage() {
     <main className="page" style={{ maxWidth: 760 }}>
       <h1 style={{ fontSize: 22, margin: "4px 0 4px" }}>Stream codes</h1>
       <p style={{ color: "var(--muted)", fontSize: 13, margin: "0 0 20px" }}>
-        Activation codes for the Pinoy Hoops Live (standard, Advanced, Vertical, Vertical Advanced) and Pinoy Pickle Live streaming
-        apps. A code unlocks one app: 1 phone for the single-camera apps, 3 for the multi-camera apps (1 main phone + 2 camera
-        phones). Raise the limit for spare phones, or remove a phone that&apos;s no longer used to free its place.
+        Activation codes for the Pinoy Hoops Live (standard, Advanced, Vertical, Vertical Advanced) and Pinoy Pickle Live (standard, Advanced) streaming
+        apps. A code unlocks one app: 1 phone for the single-camera apps, 3 for the Hoops multi-camera apps (1 main phone + 2 camera
+        phones), 2 for Pickle Advanced (main phone + PHONE 2). Raise the limit for spare phones, or remove a phone that&apos;s no longer used to free its place.
         Phones re-check whenever
         they&apos;re online (at least every 14 days), so switching a code off or changing its end date reaches the phone
         then — never in the middle of a game.
@@ -100,6 +100,7 @@ export default async function AdminStreamCodesPage() {
             <option value="hoops_adv">Pinoy Hoops Live Stream Advanced (basketball, multi-camera) — codes start with PHA</option>
             <option value="hoops_vert">Pinoy Hoops Live Vertical (basketball, 9:16 portrait) — codes start with PHV</option>
             <option value="hoops_vert_adv">Pinoy Hoops Live Vertical Advanced (9:16 portrait, multi-camera) — codes start with PVA</option>
+            <option value="pickle_adv">Pinoy Pickle Live Advanced (2 phones, split screen) — codes start with PPA</option>
             <option value="pickle">Pinoy Pickle Live (pickleball) — codes start with PPL</option>
           </select>
           <span style={{ fontSize: 12, color: "var(--muted)" }}>A code only unlocks the app it was made for.</span>
@@ -112,7 +113,7 @@ export default async function AdminStreamCodesPage() {
           <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <span style={{ fontSize: 13, fontWeight: 600 }}>Phones per code</span>
             <input type="number" name="maxDevices" min={1} max={20} placeholder="Auto" style={{ ...inputStyle, maxWidth: 100 }} />
-            <span style={{ fontSize: 12, color: "var(--muted)" }}>Blank: 3 for the multi-camera apps, 1 otherwise</span>
+            <span style={{ fontSize: 12, color: "var(--muted)" }}>Blank: 3 for Hoops multi-camera, 2 for Pickle Advanced, 1 otherwise</span>
           </label>
           <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <span style={{ fontSize: 13, fontWeight: 600 }}>How many codes</span>
@@ -178,7 +179,9 @@ export default async function AdminStreamCodesPage() {
                           ? "Pinoy Hoops Live Vertical (9:16 portrait)"
                           : l.product === "hoops_vert_adv"
                             ? "Pinoy Hoops Live Vertical Advanced (9:16, multi-camera)"
-                            : "Pinoy Hoops Live (basketball)"}
+                            : l.product === "pickle_adv"
+                              ? "Pinoy Pickle Live Advanced (2 phones, split screen)"
+                              : "Pinoy Hoops Live (basketball)"}
                   </span>
                   <span>Valid until: {l.expires_at ? dateOnly.format(new Date(l.expires_at)) : "no end date (lifetime)"}</span>
                   <span>
