@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { GameBundle } from "../../../lib/gameData";
-import { displayPlayerName } from "@courtstats/shared";
+import { displayPlayerName, filterVoidedEvents, isManualEvent } from "@courtstats/shared";
 import { ScoreHeader } from "../../../components/ScoreHeader";
 import { TeamLogo } from "../../../components/TeamLogo";
 import { BoxScoreTable } from "../../../components/BoxScoreTable";
@@ -16,6 +16,8 @@ import { useLiveGame } from "./useLiveGame";
 export function LiveGameView({ bundle }: { bundle: GameBundle }) {
   const { events, gameStatus, liveState, lastEventAt, isStale, playerOfGame } = useLiveGame(bundle);
   const potg = playerOfGame ? bundle.players[playerOfGame.playerId] : null;
+  const counted = filterVoidedEvents(events);
+  const typedByHand = counted.length > 0 && counted.every(isManualEvent);
 
   return (
     <main className="page">
@@ -77,7 +79,13 @@ export function LiveGameView({ bundle }: { bundle: GameBundle }) {
 
       <section style={{ marginTop: 24 }}>
         <h2 className="section-title">Play-by-play</h2>
-        <PlayByPlay bundle={bundle} events={events} />
+        {typedByHand ? (
+          <p className="card" style={{ padding: 16, color: "var(--muted)", margin: 0 }}>
+            This game&apos;s stats were copied from the paper scoresheet, so there is no play-by-play.
+          </p>
+        ) : (
+          <PlayByPlay bundle={bundle} events={events} />
+        )}
       </section>
     </main>
   );

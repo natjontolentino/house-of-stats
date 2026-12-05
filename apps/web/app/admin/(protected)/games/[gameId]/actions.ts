@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseAdminClient } from "../../../../../lib/supabaseAdminClient";
+import { isOpenedButEmpty } from "../../../../../lib/abandonedGame";
 
 async function loadGame(gameId: string) {
   const supabase = createSupabaseAdminClient();
@@ -45,13 +46,15 @@ export async function updateGameAction(formData: FormData) {
   redirect("/admin/games");
 }
 
-/** Only a game that has not started can be deleted -- anything with recorded plays is history. */
+/** Only a game with no recorded plays can be deleted -- anything with recorded plays is history. */
 export async function deleteGameAction(formData: FormData) {
   const gameId = formData.get("gameId");
   if (typeof gameId !== "string") return;
 
   const loaded = await loadGame(gameId);
-  if (!loaded || loaded.game.status !== "scheduled" || loaded.hasEvents) return;
+  if (!loaded || loaded.hasEvents) return;
+  // Also allowed: opened on the tracker phone (shows "Live") but nothing was ever recorded.
+  if (loaded.game.status !== "scheduled" && !isOpenedButEmpty(loaded.game, false)) return;
 
   await loaded.supabase.from("game").delete().eq("id", gameId);
   revalidatePath("/admin/games");

@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { createSupabaseAdminClient } from "../../../../../lib/supabaseAdminClient";
 import { ScheduledAtInput } from "../../../../../components/admin/ScheduledAtInput";
 import { ConfirmButton } from "../../../../../components/admin/ConfirmButton";
+import { isManualEvent } from "@courtstats/shared";
+import { isHeldByPhone, isOpenedButEmpty } from "../../../../../lib/abandonedGame";
 import { updateGameAction, deleteGameAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -15,10 +17,13 @@ export default async function EditGamePage({ params }: { params: { gameId: strin
   if (!game) notFound();
 
   const { data: teams } = await supabase.from("team").select("id, name").eq("season_id", game.season_id).order("name");
-  const { count } = await supabase.from("game_event").select("id", { count: "exact", head: true }).eq("game_id", game.id);
-  const hasEvents = (count ?? 0) > 0;
+  const { data: eventRows } = await supabase.from("game_event").select("client_uuid, event_type, payload, voided_by_event_id").eq("game_id", game.id);
+  const hasEvents = (eventRows ?? []).length > 0;
+  // Stats typed in by hand (not tracked with the app) can be edited on the "Enter stats by hand" page.
+  const manualOnly = (eventRows ?? []).every((e) => e.event_type === "event_voided" || isManualEvent(e));
   const teamsLocked = game.status !== "scheduled" || hasEvents;
-  const canDelete = !teamsLocked;
+  const openedButEmpty = isOpenedButEmpty(game, hasEvents);
+  const canDelete = !teamsLocked || openedButEmpty;
 
   return (
     <main className="page" style={{ maxWidth: 640 }}>
@@ -27,7 +32,27 @@ export default async function EditGamePage({ params }: { params: { gameId: strin
       </p>
       <h1 style={{ fontSize: 22, margin: "0 0 20px" }}>Edit game</h1>
 
-      {hasEvents && (
+      {openedButEmpty && (
+        <p className="card" style={{ padding: "12px 16px", marginBottom: 16, fontSize: 13.5, background: "var(--amber-bg)", borderColor: "var(--amber)" }}>
+          This game was opened on the tracker phone, so it shows <strong>Live</strong>, but no plays were recorded. You can
+          delete it, or enter its stats by hand.
+        </p>
+      )}
+
+      {manualOnly && !isHeldByPhone(game) && (
+        <Link
+          href={`/admin/games/${game.id}/manual`}
+          className="card"
+          style={{ display: "block", padding: "12px 16px", marginBottom: 16, textDecoration: "none", color: "var(--text)" }}
+        >
+          <div style={{ fontWeight: 700, marginBottom: 2 }}>{hasEvents ? "Edit the stats typed in by hand →" : "Enter stats by hand →"}</div>
+          <div style={{ fontSize: 13, color: "var(--muted)" }}>
+            Couldn&apos;t use the mobile tracker? Copy the players&apos; totals from the paper scoresheet. This marks the game Final.
+          </div>
+        </Link>
+      )}
+
+      {hasEvents && !manualOnly && (
         <Link
           href={`/admin/games/${game.id}/stats`}
           className="card"
