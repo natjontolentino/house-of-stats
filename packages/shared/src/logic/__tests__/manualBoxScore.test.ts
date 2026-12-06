@@ -70,3 +70,13 @@ describe("splitIntoQuarters", () => {
     expect(splitIntoQuarters([3, 2, 1], [3, 3])).not.toBeNull();
   });
 });
+
+import { hasTrackedStats, isTypedByHand } from "../manualBoxScore";
+describe("hasTrackedStats", () => {
+  it("ignores bookkeeping like ending the game, but not real stats", () => {
+    expect(hasTrackedStats([{ event_type: "game_finalized", payload: {} }])).toBe(false);
+    expect(hasTrackedStats([{ event_type: "shot_made", payload: { points: 2 } }])).toBe(true);
+    expect(hasTrackedStats([{ event_type: "shot_made", payload: { points: 2, source: "manual_box_score" } }])).toBe(false);
+    expect(isTypedByHand([{ event_type: "game_finalized", payload: {} }, { event_type: "assist", payload: { source: "manual_box_score" } }])).toBe(true);
+  });
+});

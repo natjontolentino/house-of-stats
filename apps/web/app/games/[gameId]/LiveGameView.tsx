@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { GameBundle } from "../../../lib/gameData";
-import { displayPlayerName, filterVoidedEvents, isManualEvent } from "@courtstats/shared";
+import { displayPlayerName, filterVoidedEvents, isTypedByHand } from "@courtstats/shared";
 import { ScoreHeader } from "../../../components/ScoreHeader";
 import { TeamLogo } from "../../../components/TeamLogo";
 import { BoxScoreTable } from "../../../components/BoxScoreTable";
@@ -17,7 +17,7 @@ export function LiveGameView({ bundle }: { bundle: GameBundle }) {
   const { events, gameStatus, liveState, lastEventAt, isStale, playerOfGame } = useLiveGame(bundle);
   const potg = playerOfGame ? bundle.players[playerOfGame.playerId] : null;
   const counted = filterVoidedEvents(events);
-  const typedByHand = counted.length > 0 && counted.every(isManualEvent);
+  const typedByHand = isTypedByHand(counted);
 
   return (
     <main className="page">

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { fetchGameBundle } from "../../../../../../lib/gameData";
-import { displayPlayerName, filterVoidedEvents, isManualEvent, MAX_MANUAL_PER_STAT, type GameEvent } from "@courtstats/shared";
+import { displayPlayerName, filterVoidedEvents, hasTrackedStats, isManualEvent, MAX_MANUAL_PER_STAT, type GameEvent } from "@courtstats/shared";
 import { saveManualBoxScoreAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -96,7 +96,7 @@ export default async function ManualBoxScorePage({
   if (!bundle) notFound();
 
   const live = filterVoidedEvents(bundle.events);
-  const tracked = live.some((e) => !isManualEvent(e));
+  const tracked = hasTrackedStats(live);
   const prev = previousEntry(bundle.events);
   const hadEntry = Object.keys(prev.players).length > 0;
   const name = (id: string) => (bundle.players[id] ? displayPlayerName(bundle.players[id], bundle.settings) : "?");

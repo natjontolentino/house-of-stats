@@ -185,3 +185,32 @@ export function buildManualBoxScore(params: {
 export function isManualEvent(evt: { payload: unknown }): boolean {
   return (evt.payload as { source?: string } | null)?.source === MANUAL_SOURCE;
 }
+
+/**
+ * Bookkeeping events that carry no stats (ending the game, quarter start/end,
+ * clock, starting five, timeouts). A game whose app record holds only these --
+ * e.g. it was opened and then ended on the phone without tracking -- can still
+ * have its stats typed in by hand.
+ */
+const NO_STAT_EVENTS = new Set([
+  "game_finalized",
+  "period_start",
+  "period_end",
+  "clock_sync",
+  "clock_start",
+  "clock_stop",
+  "lineup_set",
+  "timeout",
+  "timeout_expired",
+  "event_voided",
+]);
+
+/** True when the app recorded real stats (shots, rebounds, fouls...) for this game. Pass events with voids already removed. */
+export function hasTrackedStats(events: Array<{ event_type: string; payload: unknown }>): boolean {
+  return events.some((e) => !NO_STAT_EVENTS.has(e.event_type) && !isManualEvent(e));
+}
+
+/** True when the game's stats were typed in by hand (and nothing was tracked). Pass events with voids already removed. */
+export function isTypedByHand(events: Array<{ event_type: string; payload: unknown }>): boolean {
+  return events.some(isManualEvent) && !hasTrackedStats(events);
+}

@@ -9,6 +9,7 @@ import {
   buildManualBoxScore,
   cleanStat,
   filterVoidedEvents,
+  hasTrackedStats,
   isManualEvent,
   MANUAL_STATS,
   type GameEvent,
@@ -49,7 +50,7 @@ export async function saveManualBoxScoreAction(formData: FormData) {
   const { data: eventRows } = await supabase.from("game_event").select("*").eq("game_id", gameId).order("sequence", { ascending: true });
   const events = (eventRows ?? []) as GameEvent[];
   const live = filterVoidedEvents(events);
-  if (live.some((e) => !isManualEvent(e))) back(gameId, "error=tracked");
+  if (hasTrackedStats(live)) back(gameId, "error=tracked");
 
   const { data: roster } = await supabase.from("roster_entry").select("team_id, player_id").in("team_id", [game!.home_team_id, game!.away_team_id]);
   const lines: ManualLine[] = (roster ?? []).map((r) => {

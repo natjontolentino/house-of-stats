@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { createSupabaseAdminClient } from "../../../../../lib/supabaseAdminClient";
 import { ScheduledAtInput } from "../../../../../components/admin/ScheduledAtInput";
 import { ConfirmButton } from "../../../../../components/admin/ConfirmButton";
-import { isManualEvent } from "@courtstats/shared";
+import { hasTrackedStats } from "@courtstats/shared";
 import { isHeldByPhone, isOpenedButEmpty } from "../../../../../lib/abandonedGame";
 import { updateGameAction, deleteGameAction } from "./actions";
 
@@ -20,7 +20,8 @@ export default async function EditGamePage({ params }: { params: { gameId: strin
   const { data: eventRows } = await supabase.from("game_event").select("client_uuid, event_type, payload, voided_by_event_id").eq("game_id", game.id);
   const hasEvents = (eventRows ?? []).length > 0;
   // Stats typed in by hand (not tracked with the app) can be edited on the "Enter stats by hand" page.
-  const manualOnly = (eventRows ?? []).every((e) => e.event_type === "event_voided" || isManualEvent(e));
+  const voided = new Set((eventRows ?? []).filter((e) => e.event_type === "event_voided").map((e) => (e.payload as { voids_client_uuid?: string }).voids_client_uuid));
+  const manualOnly = !hasTrackedStats((eventRows ?? []).filter((e) => !voided.has(e.client_uuid)));
   const teamsLocked = game.status !== "scheduled" || hasEvents;
   const openedButEmpty = isOpenedButEmpty(game, hasEvents);
   const canDelete = !teamsLocked || openedButEmpty;
