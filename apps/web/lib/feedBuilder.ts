@@ -132,17 +132,10 @@ export async function buildFeedGames(games: Game[]): Promise<BuiltGame[]> {
     const home = b.liveState.home.score;
     const away = b.liveState.away.score;
     const winningTeamId = finished && home !== away ? (home > away ? b.game.home_team_id : b.game.away_team_id) : null;
-    const pick = selectPlayerOfGame(
-      Object.values(b.liveState.players).map((p) => ({
-        playerId: p.playerId,
-        teamId: p.teamId,
-        efficiency: p.efficiency,
-        points: p.points,
-        reboundsTotal: p.reboundsTotal,
-        assists: p.assists,
-      })),
-      { winningTeamId, restrictToWinningTeam: finished ? b.settings.player_of_game_limited_to_winners : false },
-    );
+    const pick = selectPlayerOfGame(Object.values(b.liveState.players), {
+      winningTeamId,
+      restrictToWinningTeam: finished ? b.settings.player_of_game_limited_to_winners : false,
+    });
     // Mid-game, nobody "leads" until someone has actually contributed.
     return pick && (finished || (b.liveState.players[pick.playerId]?.efficiency ?? 0) > 0) ? pick.playerId : null;
   });

@@ -39,8 +39,16 @@ describe("computeEfficiency (spec 9.1)", () => {
 });
 
 describe("selectPlayerOfGame (spec 9.1)", () => {
-  const winner = { playerId: "winner-star", teamId: "winners", efficiency: 27, points: 20, reboundsTotal: 10, assists: 5 };
-  const loser = { playerId: "loser-star", teamId: "losers", efficiency: 40, points: 30, reboundsTotal: 15, assists: 8 };
+  const inGame = { fouledOut: false, ejected: false };
+  const winner = { playerId: "winner-star", teamId: "winners", efficiency: 27, points: 20, reboundsTotal: 10, assists: 5, ...inGame };
+  const loser = { playerId: "loser-star", teamId: "losers", efficiency: 40, points: 30, reboundsTotal: 15, assists: 8, ...inGame };
+
+  it("passes over a player who fouled out or was ejected, to the next best", () => {
+    const second = { ...winner, playerId: "second-best", efficiency: 18 };
+    const options = { winningTeamId: "winners", restrictToWinningTeam: true };
+    expect(selectPlayerOfGame([{ ...winner, fouledOut: true }, second, loser], options)?.playerId).toBe("second-best");
+    expect(selectPlayerOfGame([{ ...winner, ejected: true }, second, loser], options)?.playerId).toBe("second-best");
+  });
 
   it("restricts to the winning team by default", () => {
     const pog = selectPlayerOfGame([winner, loser], { winningTeamId: "winners", restrictToWinningTeam: true });
@@ -54,8 +62,8 @@ describe("selectPlayerOfGame (spec 9.1)", () => {
   });
 
   it("breaks ties by points, then rebounds, then assists", () => {
-    const a = { playerId: "a", teamId: "t", efficiency: 20, points: 15, reboundsTotal: 5, assists: 2 };
-    const b = { playerId: "b", teamId: "t", efficiency: 20, points: 18, reboundsTotal: 5, assists: 2 };
+    const a = { playerId: "a", teamId: "t", efficiency: 20, points: 15, reboundsTotal: 5, assists: 2, ...inGame };
+    const b = { playerId: "b", teamId: "t", efficiency: 20, points: 18, reboundsTotal: 5, assists: 2, ...inGame };
     const pog = selectPlayerOfGame([a, b], { winningTeamId: null, restrictToWinningTeam: false });
     expect(pog?.playerId).toBe("b"); // higher points wins the tie
   });

@@ -58,17 +58,10 @@ function winningTeamId(liveState: LiveGameState, bundle: GameBundle): string | n
  */
 function playerOfGame(bundle: GameBundle, liveState: LiveGameState) {
   if (bundle.game.status !== "finalized") return null;
-  return selectPlayerOfGame(
-    Object.values(liveState.players).map((p) => ({
-      playerId: p.playerId,
-      teamId: p.teamId,
-      efficiency: p.efficiency,
-      points: p.points,
-      reboundsTotal: p.reboundsTotal,
-      assists: p.assists,
-    })),
-    { winningTeamId: winningTeamId(liveState, bundle), restrictToWinningTeam: bundle.settings.player_of_game_limited_to_winners },
-  );
+  return selectPlayerOfGame(Object.values(liveState.players), {
+    winningTeamId: winningTeamId(liveState, bundle),
+    restrictToWinningTeam: bundle.settings.player_of_game_limited_to_winners,
+  });
 }
 
 /** Per-game PDF scoresheet — spec 12.1. */

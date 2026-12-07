@@ -36,6 +36,8 @@ export interface PlayerOfGameCandidate {
   points: number;
   reboundsTotal: number;
   assists: number;
+  fouledOut: boolean;
+  ejected: boolean;
 }
 
 export interface PlayerOfGameResult {
@@ -62,10 +64,12 @@ export function selectPlayerOfGame(
   if (options.organizerOverridePlayerId) {
     return { playerId: options.organizerOverridePlayerId, isOverride: true };
   }
+  // A player who fouled out or was ejected is disqualified, so the next best gets it.
+  const eligible = candidates.filter((c) => !c.fouledOut && !c.ejected);
   const pool =
     options.restrictToWinningTeam && options.winningTeamId
-      ? candidates.filter((c) => c.teamId === options.winningTeamId)
-      : candidates;
+      ? eligible.filter((c) => c.teamId === options.winningTeamId)
+      : eligible;
   if (pool.length === 0) return null;
   const sorted = [...pool].sort(compareCandidates);
   return { playerId: sorted[0].playerId, isOverride: false };

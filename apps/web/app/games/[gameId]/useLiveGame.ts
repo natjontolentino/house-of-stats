@@ -122,20 +122,10 @@ export function useLiveGame(
     : null;
 
   const playerOfGame = finalized
-    ? selectPlayerOfGame(
-        Object.values(liveState.players).map((p) => ({
-          playerId: p.playerId,
-          teamId: p.teamId,
-          efficiency: p.efficiency,
-          points: p.points,
-          reboundsTotal: p.reboundsTotal,
-          assists: p.assists,
-        })),
-        {
-          winningTeamId,
-          restrictToWinningTeam: bundle.settings.player_of_game_limited_to_winners,
-        },
-      )
+    ? selectPlayerOfGame(Object.values(liveState.players), {
+        winningTeamId,
+        restrictToWinningTeam: bundle.settings.player_of_game_limited_to_winners,
+      })
     : null;
 
   return { events, gameStatus, liveState, lastEventAt, isStale, lastRefreshedAt, refreshing, refresh, winningTeamId, playerOfGame };

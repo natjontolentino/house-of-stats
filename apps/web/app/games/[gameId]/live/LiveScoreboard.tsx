@@ -114,17 +114,7 @@ export function LiveScoreboard({ bundle, initialView }: { bundle: GameBundle; in
   const potgId = useMemo(() => {
     if (playerOfGame) return playerOfGame.playerId;
     if (!started) return null;
-    const leader = selectPlayerOfGame(
-      Object.values(liveState.players).map((p) => ({
-        playerId: p.playerId,
-        teamId: p.teamId,
-        efficiency: p.efficiency,
-        points: p.points,
-        reboundsTotal: p.reboundsTotal,
-        assists: p.assists,
-      })),
-      { winningTeamId: null, restrictToWinningTeam: false },
-    );
+    const leader = selectPlayerOfGame(Object.values(liveState.players), { winningTeamId: null, restrictToWinningTeam: false });
     return leader && liveState.players[leader.playerId]?.efficiency > 0 ? leader.playerId : null;
   }, [playerOfGame, started, liveState.players]);
 
