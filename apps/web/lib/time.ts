@@ -17,6 +17,13 @@ export function formatPhTime(iso: string): string {
   return `${displayFormat.format(new Date(iso))} PHT`;
 }
 
+const dateFormat = new Intl.DateTimeFormat("en-PH", { timeZone: LEAGUE_TIME_ZONE, year: "numeric", month: "short", day: "numeric" });
+
+/** "Sep 26, 2026" -- the date alone, in Philippine time. */
+export function formatPhDate(iso: string): string {
+  return dateFormat.format(new Date(iso));
+}
+
 /** Reads a datetime-local value ("2026-09-26T11:30") as Philippine time and returns the absolute ISO timestamp. */
 export function phLocalToIso(localValue: string): string {
   const withSeconds = localValue.length === 16 ? `${localValue}:00` : localValue;

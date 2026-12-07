@@ -1,5 +1,5 @@
 import type { GameBundle } from "./gameData";
-import { formatPhTime } from "./time";
+import { formatPhDate, formatPhTime } from "./time";
 import { avatarColor, initialsOf } from "./avatar";
 import type { LiveGameState } from "@courtstats/shared";
 import {
@@ -307,8 +307,9 @@ export function renderGraphicHtml(bundle: GameBundle, liveState: LiveGameState):
           ${leagueLogoPlates([bundle.league.logo_url, bundle.settings.secondary_logo_url], 60)}
           <div style="font-size:38px;font-weight:800;letter-spacing:0.5px">${esc(bundle.league.name)}</div>
         </div>
-        <div style="text-align:center;margin-top:10px">
+        <div style="display:flex;align-items:center;justify-content:center;gap:16px;margin-top:10px">
           <span style="display:inline-block;padding:5px 20px;border-radius:999px;background:${live ? "rgba(240,70,70,0.22)" : "rgba(255,255,255,0.1)"};color:${live ? "#ff8a8a" : "rgba(255,255,255,0.85)"};font-size:20px;font-weight:800;letter-spacing:4px;text-transform:uppercase">${esc(statusLabel)}</span>
+          <span style="font-size:22px;font-weight:700;letter-spacing:1px;color:rgba(255,255,255,0.85)">${esc(formatPhDate(bundle.game.scheduled_at))}</span>
         </div>
 
         <div style="margin-top:16px;padding:16px 26px 12px;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,0.11),rgba(255,255,255,0.03));border:1px solid rgba(255,255,255,0.16);box-shadow:0 18px 40px rgba(0,0,0,0.35)">
