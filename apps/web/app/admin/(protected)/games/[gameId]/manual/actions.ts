@@ -10,8 +10,10 @@ import {
   cleanStat,
   filterVoidedEvents,
   hasTrackedStats,
+  isEmptyManualLine,
   isManualEvent,
   MANUAL_STATS,
+  MAX_PLAYERS_PER_GAME,
   type GameEvent,
   type ManualLine,
 } from "@courtstats/shared";
@@ -61,6 +63,10 @@ export async function saveManualBoxScoreAction(formData: FormData) {
 
   // Made > attempted (a slip on the sheet) is saved as "attempted = made" rather than refused, so nothing typed is lost.
   if (lines.every((l) => MANUAL_STATS.every((k) => l[k] === 0))) back(gameId, "error=none");
+
+  for (const teamId of [game!.home_team_id, game!.away_team_id]) {
+    if (lines.filter((l) => l.teamId === teamId && !isEmptyManualLine(l)).length > MAX_PLAYERS_PER_GAME) back(gameId, "error=limit");
+  }
 
   // Optional quarter scores: q1..q8 per team. Used only when every box of that team that matters is filled.
   let quarterScores: Record<string, number[]> | undefined;

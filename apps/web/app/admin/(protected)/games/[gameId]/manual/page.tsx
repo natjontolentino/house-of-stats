@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { fetchGameBundle } from "../../../../../../lib/gameData";
-import { displayPlayerName, filterVoidedEvents, hasTrackedStats, isManualEvent, MAX_MANUAL_PER_STAT, type GameEvent } from "@courtstats/shared";
+import { displayPlayerName, filterVoidedEvents, hasTrackedStats, isManualEvent, MAX_MANUAL_PER_STAT, MAX_PLAYERS_PER_GAME, type GameEvent } from "@courtstats/shared";
 import { saveManualBoxScoreAction } from "./actions";
+import { SaveButton } from "./SaveButton";
 
 export const dynamic = "force-dynamic";
 
@@ -79,6 +80,7 @@ function previousEntry(events: GameEvent[]) {
 const MESSAGES: Record<string, string> = {
   tracked: "This game was tracked with the mobile app, so its stats can't be typed in here. Use \"Correct stats\" instead.",
   none: "Nothing to save — type at least one number.",
+  limit: `Not saved: only ${MAX_PLAYERS_PER_GAME} players per team can play in a game.`,
   toomany: "That's too many numbers for one game — check for a typo (e.g. 200 instead of 20).",
   failed: "The stats couldn't be saved. Please try again.",
   missing: "This game couldn't be found.",
@@ -154,7 +156,7 @@ export default async function ManualBoxScorePage({
             <input type="hidden" name="gameId" value={bundle.game.id} />
 
             {teams.map((team) => (
-              <section key={team.id} style={{ marginBottom: 22 }}>
+              <section key={team.id} data-team={team.label} style={{ marginBottom: 22 }}>
                 <h2 className="section-title">{team.label}</h2>
                 <div className="card" style={{ overflowX: "auto", padding: "4px 4px" }}>
                   <table>
@@ -244,9 +246,7 @@ export default async function ManualBoxScorePage({
               </div>
             </section>
 
-            <button type="submit" className="button-primary">
-              Save stats and mark the game Final
-            </button>
+            <SaveButton />
           </form>
         </>
       )}

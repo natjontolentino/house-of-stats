@@ -10,6 +10,7 @@ import { computeBoxScore, type PlayerBoxLine, type TeamBoxLine } from "./boxScor
 import { computeTeamFoulsForPeriod, computePenaltyBoxStatus, type PenaltyBoxStatus } from "./derive";
 import { computeTimeoutBoxes, type TimeoutBox } from "./timeouts";
 import { AUTO_PAUSE_EVENT_TYPES } from "./clock";
+import { gameRoster } from "./gameSquad";
 
 export interface TeamGameState {
   teamId: string;
@@ -121,9 +122,11 @@ export function computeLiveGameState(input: {
     [awayId]: Array.from(computeOnCourt(events, awayId)),
   };
 
+  const rosterByTeam = gameRoster(events, input.rosterByTeam);
+
   const { players, teams } = computeBoxScore({
     events,
-    rosterByTeam: input.rosterByTeam,
+    rosterByTeam,
     onCourtByTeam,
     settings: input.settings,
   });
@@ -135,7 +138,7 @@ export function computeLiveGameState(input: {
       currentPeriod,
       input.settings.period_structure_quarters,
     );
-    const roster = input.rosterByTeam[teamId] ?? [];
+    const roster = rosterByTeam[teamId] ?? [];
     const onCourt = onCourtByTeam[teamId] ?? [];
     return {
       teamId,

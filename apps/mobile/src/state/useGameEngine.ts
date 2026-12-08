@@ -32,6 +32,7 @@ import {
 import { pushUnsyncedEvents, type SyncStatus } from "../sync/syncEngine";
 import { STAT_CELLS, type StatCellKey } from "./statCells";
 import type { PromptState } from "./promptTypes";
+import type { StartingLineups } from "../screens/LineupSetupScreen";
 import { ZONE_PICK_TIMEOUT_MS, type ZonePick } from "./zonePick";
 import { loadShotZonesEnabled, saveShotZonesEnabled } from "./advancedSettings";
 import { isPracticeGameId } from "./practiceMode";
@@ -767,12 +768,12 @@ export function useGameEngine(gameId: string, bundle: CachedGameBundle, deviceId
 
   // --- pre-game (spec 6.13) ---
   const startGame = useCallback(
-    async (homeStartingFive: string[], awayStartingFive: string[]) => {
+    async ({ home, away, homeSquad, awaySquad }: StartingLineups) => {
       const initialClock = settings.clock_mode === "off" ? null : defaultClockMsForPeriod(1, settings);
       clockMsRef.current = initialClock;
       setClockMsState(initialClock);
-      await appendEvent("lineup_set", game.home_team_id, null, { player_ids: homeStartingFive });
-      await appendEvent("lineup_set", game.away_team_id, null, { player_ids: awayStartingFive });
+      await appendEvent("lineup_set", game.home_team_id, null, { player_ids: home, squad_ids: homeSquad });
+      await appendEvent("lineup_set", game.away_team_id, null, { player_ids: away, squad_ids: awaySquad });
       await appendEvent("period_start", null, null, { period: 1 });
     },
     [appendEvent, game.home_team_id, game.away_team_id, settings],

@@ -7,6 +7,7 @@ import {
   filterVoidedEvents,
   isCorrectionEvent,
   MAX_MISSES_PER_KIND,
+  MAX_PLAYERS_PER_GAME,
   type GameEvent,
 } from "@courtstats/shared";
 import { addMissesAction, undoCorrectionsAction } from "./actions";
@@ -19,6 +20,7 @@ const MESSAGES: Record<string, string> = {
   toomany: "That's too many at once. Add them in smaller batches.",
   failed: "The corrections couldn't be saved. Nothing was changed — please try again.",
   nothing: "There was nothing left to undo.",
+  limit: `Nothing was added: only ${MAX_PLAYERS_PER_GAME} players per team can play in a game, and that team is already full. Check that you picked the right player.`,
 };
 
 function pct(made: number, attempted: number): string {

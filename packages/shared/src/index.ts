@@ -25,3 +25,4 @@ export * from "./seed/seedData";
 export * from "./logic/topPlayers";
 export * from "./logic/corrections";
 export * from "./logic/manualBoxScore";
+export * from "./logic/gameSquad";

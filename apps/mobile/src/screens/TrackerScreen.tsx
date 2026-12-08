@@ -13,6 +13,7 @@ import { ShotZonePicker } from "../components/ShotZonePicker";
 import { LastActionsLine } from "../components/LastActionsLine";
 import { MinutesPeekPanel } from "../components/MinutesPeekPanel";
 import { ReviewScreen } from "./ReviewScreen";
+import type { StartingLineups } from "./LineupSetupScreen";
 import { isPracticeGameId } from "../state/practiceMode";
 import { teamShortLabel } from "../state/teamDisplay";
 import { GridSizeContext, cellHeightForViewport } from "../state/gridSize";
@@ -31,7 +32,7 @@ export function TrackerScreen({
   bundle: CachedGameBundle;
   deviceId: string;
   deviceToken: string;
-  startingLineups?: { home: string[]; away: string[] };
+  startingLineups?: StartingLineups;
   onDone: () => void;
 }) {
   useKeepAwake(); // spec 6.1: screen must stay awake while a game is open
@@ -52,7 +53,7 @@ export function TrackerScreen({
   useEffect(() => {
     if (!startedRef.current && startingLineups && engine.loaded && engine.events.length === 0) {
       startedRef.current = true;
-      engine.startGame(startingLineups.home, startingLineups.away);
+      engine.startGame(startingLineups);
     }
   }, [startingLineups, engine.loaded, engine.events.length, engine]);
 
