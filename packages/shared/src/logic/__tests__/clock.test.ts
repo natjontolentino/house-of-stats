@@ -70,3 +70,82 @@ describe("computeMinutesMsForPlayer", () => {
     expect(computeMinutesMsForPlayer("p1", events)).toBe(0);
   });
 });
+
+import { startingClockMsForNextPeriod } from "../clock";
+
+describe("startingClockMsForNextPeriod", () => {
+  const base = { regulationPeriods: 4, periodLengthMinutes: 10, overtimeLengthMinutes: 5 };
+  const ms = (min: number) => min * 60_000;
+
+  it("resets to the full quarter length after quarters 1 to 3, tied or not", () => {
+    for (const endedPeriod of [1, 2, 3]) {
+      expect(startingClockMsForNextPeriod({ ...base, endedPeriod, tied: false })).toBe(ms(10));
+      expect(startingClockMsForNextPeriod({ ...base, endedPeriod, tied: true })).toBe(ms(10));
+    }
+  });
+
+  it("starts a 5:00 overtime when the 4th quarter ends tied", () => {
+    expect(startingClockMsForNextPeriod({ ...base, endedPeriod: 4, tied: true })).toBe(ms(5));
+  });
+
+  it("does not use the overtime length when the 4th quarter ends with a winner", () => {
+    expect(startingClockMsForNextPeriod({ ...base, endedPeriod: 4, tied: false })).toBe(ms(10));
+  });
+
+  it("keeps playing 5:00 overtimes while the score stays tied", () => {
+    expect(startingClockMsForNextPeriod({ ...base, endedPeriod: 5, tied: true })).toBe(ms(5));
+    expect(startingClockMsForNextPeriod({ ...base, endedPeriod: 6, tied: true })).toBe(ms(5));
+  });
+
+  it("follows a league's own quarter and overtime lengths", () => {
+    const custom = { regulationPeriods: 2, periodLengthMinutes: 20, overtimeLengthMinutes: 3 };
+    expect(startingClockMsForNextPeriod({ ...custom, endedPeriod: 1, tied: true })).toBe(ms(20));
+    expect(startingClockMsForNextPeriod({ ...custom, endedPeriod: 2, tied: true })).toBe(ms(3));
+  });
+});
+
+import { computeLiveGameState } from "../gameState";
+import { DEFAULT_LEAGUE_SETTINGS } from "../../types/settings";
+import type { GameEvent } from "../../types/entities";
+
+describe("the clock a new period opens with", () => {
+  const evt = (sequence: number, event_type: string, clock_ms: number | null, payload: Record<string, unknown>): GameEvent =>
+    ({
+      id: `e${sequence}`,
+      client_uuid: `c${sequence}`,
+      game_id: "g",
+      sequence,
+      event_type,
+      team_id: null,
+      player_id: null,
+      period: 1,
+      clock_ms,
+      payload,
+      recorded_by_device_id: "d",
+      recorded_by_user_id: null,
+      voided_by_event_id: null,
+      created_at: "2026-01-01T00:00:00Z",
+    }) as unknown as GameEvent;
+
+  const readingAfter = (periodStartClock: number) =>
+    computeLiveGameState({
+      game: { home_team_id: "H", away_team_id: "A", status: "in_progress" },
+      allEvents: [
+        evt(1, "period_start", 600_000, { period: 1 }),
+        evt(2, "period_end", 192_000, { period: 1 }), // quarter ended with 3:12 on the clock
+        evt(3, "period_start", periodStartClock, { period: 2 }),
+      ],
+      rosterByTeam: { H: [], A: [] },
+      settings: DEFAULT_LEAGUE_SETTINGS,
+    });
+
+  it("opens at 10:00 when the reset happens before the new period is recorded", () => {
+    const state = readingAfter(600_000);
+    expect(state.currentPeriod).toBe(2);
+    expect(state.lastKnownClockMs).toBe(600_000);
+  });
+
+  it("would reopen at the old quarter's leftover time if the reset came after (the bug)", () => {
+    expect(readingAfter(192_000).lastKnownClockMs).toBe(192_000);
+  });
+});

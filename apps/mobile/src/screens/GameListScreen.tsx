@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { View, Text, FlatList, Pressable, StyleSheet, ActivityIndicator } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { supabase } from "../sync/supabaseClient";
+import { demoListItems } from "../demo/demoSchedule";
 
 interface GameListItem {
   id: string;
@@ -17,6 +18,7 @@ export function GameListScreen({
   leagueName,
   onSelectGame,
   onStartPractice,
+  onOpenDemoGame,
   onOpenCompanionClock,
   onLogout,
 }: {
@@ -24,6 +26,7 @@ export function GameListScreen({
   leagueName: string;
   onSelectGame: (gameId: string) => void;
   onStartPractice: () => void;
+  onOpenDemoGame: (gameId: string) => void;
   onOpenCompanionClock: (gameId: string) => void;
   onLogout: () => void;
 }) {
@@ -31,6 +34,8 @@ export function GameListScreen({
   const [games, setGames] = useState<GameListItem[] | null>(null);
   const [showingToday, setShowingToday] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // The built-in demo schedule: made-up games for showing the app, never saved to the server.
+  const [demoMode, setDemoMode] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,26 +110,33 @@ export function GameListScreen({
         },
       ]}
     >
+      {demoMode && (
+        <View style={styles.demoBanner}>
+          <Text style={styles.demoBannerText}>
+            DEMO — made-up teams and games. Nothing here is saved or shown on the website.
+          </Text>
+        </View>
+      )}
       <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>{showingToday ? "Today's games" : "Scheduled games"}</Text>
-          <Text style={styles.leagueName}>{leagueName}</Text>
+          <Text style={styles.title}>{demoMode ? "Demo schedule" : showingToday ? "Today's games" : "Scheduled games"}</Text>
+          <Text style={styles.leagueName}>{demoMode ? "Practice only" : leagueName}</Text>
         </View>
         <Pressable onPress={onLogout} hitSlop={8}>
           <Text style={styles.logoutLink}>Log out</Text>
         </Pressable>
       </View>
-      {games === null && !error && <ActivityIndicator style={{ marginTop: 24 }} />}
-      {error && <Text style={styles.error}>{error}</Text>}
-      {games && games.length === 0 && <Text style={styles.muted}>No games scheduled.</Text>}
+      {!demoMode && games === null && !error && <ActivityIndicator style={{ marginTop: 24 }} />}
+      {!demoMode && error && <Text style={styles.error}>{error}</Text>}
+      {!demoMode && games && games.length === 0 && <Text style={styles.muted}>No games scheduled.</Text>}
       <FlatList
-        data={games ?? []}
+        data={demoMode ? demoListItems() : (games ?? [])}
         keyExtractor={(g) => g.id}
         renderItem={({ item }) => (
           <Pressable
-            style={styles.card}
-            onPress={() => onSelectGame(item.id)}
-            onLongPress={() => onOpenCompanionClock(item.id)}
+            style={[styles.card, demoMode && styles.demoCard]}
+            onPress={() => (demoMode ? onOpenDemoGame(item.id) : onSelectGame(item.id))}
+            onLongPress={() => !demoMode && onOpenCompanionClock(item.id)}
           >
             <Text style={styles.cardTitle}>
               {item.away_name} @ {item.home_name}
@@ -141,9 +153,20 @@ export function GameListScreen({
           </Pressable>
         )}
       />
-      <Pressable style={styles.practiceButton} onPress={onStartPractice}>
-        <Text style={styles.practiceButtonText}>Start practice game</Text>
-      </Pressable>
+      {demoMode ? (
+        <Pressable style={styles.demoToggle} onPress={() => setDemoMode(false)}>
+          <Text style={styles.demoToggleText}>Back to the real schedule</Text>
+        </Pressable>
+      ) : (
+        <>
+          <Pressable style={styles.practiceButton} onPress={onStartPractice}>
+            <Text style={styles.practiceButtonText}>Start practice game</Text>
+          </Pressable>
+          <Pressable style={styles.demoToggle} onPress={() => setDemoMode(true)}>
+            <Text style={styles.demoToggleText}>Demo schedule (for showing the app)</Text>
+          </Pressable>
+        </>
+      )}
     </View>
   );
 }
@@ -166,4 +189,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   practiceButtonText: { color: "white", fontWeight: "700", fontSize: 15 },
+  demoBanner: { backgroundColor: "#fde9c8", borderColor: "#f5a623", borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: 12 },
+  demoBannerText: { color: "#7a4a00", fontWeight: "700", fontSize: 13 },
+  demoCard: { borderColor: "#f5a623", borderStyle: "dashed" },
+  demoToggle: { marginTop: 10, borderWidth: 1, borderColor: "#1a1a2e", borderRadius: 10, padding: 14, alignItems: "center", backgroundColor: "white" },
+  demoToggleText: { color: "#1a1a2e", fontWeight: "700", fontSize: 14 },
 });

@@ -34,9 +34,13 @@ export function TopBar({
   const awayTeam = bundle.awayTeam as { name: string; short_name: string; logo_url?: string | null };
 
   const confirmEndQuarter = () => {
+    const quarters = bundle.settings.period_structure_quarters;
+    const tiedAtEnd = liveState.currentPeriod >= quarters && liveState.home.score === liveState.away.score;
     Alert.alert(
       `End period ${liveState.currentPeriod}?`,
-      "This resets team fouls for the next period.",
+      tiedAtEnd
+        ? `The score is tied, so overtime starts at ${bundle.settings.overtime_length_minutes}:00. This also resets team fouls.`
+        : `The clock resets to ${bundle.settings.period_length_minutes}:00 and team fouls reset for the next period.`,
       [
         { text: "Cancel", style: "cancel" },
         { text: "End period", style: "destructive", onPress: () => engine.endQuarter() },

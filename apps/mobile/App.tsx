@@ -10,10 +10,11 @@ import { LineupSetupScreen, type StartingLineups } from "./src/screens/LineupSet
 import { TrackerScreen } from "./src/screens/TrackerScreen";
 import { CompanionClockScreen } from "./src/screens/CompanionClockScreen";
 import { downloadAndClaimGame, createPracticeGameBundle, GameLockedError, GameClaimError } from "./src/sync/downloadBundle";
-import { getCachedGameBundle, getEventsForGame, type CachedGameBundle } from "./src/db/localDb";
+import { getCachedGameBundle, getEventsForGame, cacheGameBundle, discardUnsyncedEventsForGame, type CachedGameBundle } from "./src/db/localDb";
 import { loadSession, clearSession, type LeagueSession } from "./src/auth/session";
 import { setGridFontsReady } from "./src/state/gridTheme";
 import { SEED_GAMES } from "@courtstats/shared";
+import { buildDemoBundle } from "./src/demo/demoSchedule";
 
 type Screen =
   | { name: "list" }
@@ -118,6 +119,18 @@ function AppInner() {
     }
   };
 
+  // Demo schedule: a fixed, built-in set of made-up games. Opens as a practice
+  // game (never synced, never on the server or website), always from a clean
+  // start so the same demo game can be shown again and again.
+  const openDemoGame = async (demoGameId: string) => {
+    const bundle = buildDemoBundle(demoGameId);
+    if (!bundle) return;
+    setScreen({ name: "loading" });
+    await discardUnsyncedEventsForGame(demoGameId);
+    await cacheGameBundle(demoGameId, bundle, true);
+    setScreen({ name: "lineup", gameId: demoGameId, bundle });
+  };
+
   const startPractice = async () => {
     setScreen({ name: "loading" });
     try {
@@ -138,6 +151,7 @@ function AppInner() {
           leagueName={session.leagueName}
           onSelectGame={openGame}
           onStartPractice={startPractice}
+          onOpenDemoGame={openDemoGame}
           onOpenCompanionClock={(gameId) => setScreen({ name: "companion", gameId })}
           onLogout={logout}
         />

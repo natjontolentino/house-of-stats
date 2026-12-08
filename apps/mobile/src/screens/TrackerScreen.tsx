@@ -136,10 +136,10 @@ export function TrackerScreen({
             <ScrollView style={{ flex: 1 }}>
               <View style={styles.gridsRow}>
                 <View style={styles.gridColumn}>
-                  <TeamGridRows bundle={bundle} teamId={game.home_team_id} engine={engine} pinOnCourtFirst={false} />
+                  <TeamGridRows bundle={bundle} teamId={game.home_team_id} engine={engine} pinOnCourtFirst />
                 </View>
                 <View style={styles.gridColumn}>
-                  <TeamGridRows bundle={bundle} teamId={game.away_team_id} engine={engine} pinOnCourtFirst={false} />
+                  <TeamGridRows bundle={bundle} teamId={game.away_team_id} engine={engine} pinOnCourtFirst />
                 </View>
               </View>
             </ScrollView>

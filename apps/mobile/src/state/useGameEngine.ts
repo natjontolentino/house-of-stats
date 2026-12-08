@@ -10,6 +10,7 @@ import {
   AUTO_PAUSE_EVENT_TYPES,
   slotsToExpireAtHalftime,
   regulationHalfBoundaryPeriod,
+  startingClockMsForNextPeriod,
   computeWtLadder,
   canDecrementPersonalFoul,
   PF_FROM_TECHNICAL_MESSAGE,
@@ -715,12 +716,24 @@ export function useGameEngine(gameId: string, bundle: CachedGameBundle, deviceId
     }
 
     const nextPeriod = period + 1;
-    await appendEvent("period_start", null, null, { period: nextPeriod });
-    const seeded = defaultClockMsForPeriod(nextPeriod, settings);
+    // The next period starts at a full quarter (10:00), or at the overtime
+    // length (5:00) when the 4th quarter or an overtime ends tied. The clock
+    // is reset BEFORE period_start is recorded: that event stamps the current
+    // reading, and the screen re-seeds itself from the latest recorded reading
+    // when the period changes -- stamping the old quarter's leftover time made
+    // the new quarter open at that leftover time instead of the reset value.
+    const seeded = startingClockMsForNextPeriod({
+      endedPeriod: period,
+      regulationPeriods: settings.period_structure_quarters,
+      tied: liveState.home.score === liveState.away.score,
+      periodLengthMinutes: settings.period_length_minutes,
+      overtimeLengthMinutes: settings.overtime_length_minutes,
+    });
     clockMsRef.current = seeded;
     setClockMsState(seeded);
     clockRunningRef.current = false;
     setClockRunningState(false);
+    await appendEvent("period_start", null, null, { period: nextPeriod });
   }, [liveState, appendEvent, events, game.home_team_id, game.away_team_id, settings]);
 
   // --- timeouts (spec 6.8) ---

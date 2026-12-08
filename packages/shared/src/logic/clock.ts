@@ -103,3 +103,24 @@ export const AUTO_PAUSE_EVENT_TYPES = new Set([
   "timeout",
   "period_end",
 ]);
+
+/**
+ * The clock reading a period starts at, in milliseconds. A regular quarter
+ * starts at the league's quarter length (10:00 by default). Overtime starts at
+ * the overtime length (5:00 by default), and only when the period just ended
+ * was the last regulation quarter or an overtime and the score was tied: an
+ * ended game never needs an overtime clock.
+ */
+export function startingClockMsForNextPeriod(params: {
+  /** The period that has just ended. */
+  endedPeriod: number;
+  /** Number of regulation periods (4 by default). */
+  regulationPeriods: number;
+  /** True when the two teams' scores are level at the end of that period. */
+  tied: boolean;
+  periodLengthMinutes: number;
+  overtimeLengthMinutes: number;
+}): number {
+  const overtime = params.endedPeriod >= params.regulationPeriods && params.tied;
+  return (overtime ? params.overtimeLengthMinutes : params.periodLengthMinutes) * 60_000;
+}

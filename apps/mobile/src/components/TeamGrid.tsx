@@ -98,7 +98,7 @@ export function TeamGridRows({
   bundle: CachedGameBundle;
   teamId: string;
   engine: GameEngine;
-  /** Phone layout pins on-court players to the top (spec 6.1); tablet keeps fixed jersey order. */
+  /** Pins the five on-court players to the top, bench below (phone and tablet). Each team always has exactly five pinned rows, so the tablet's two columns, which share one scroll area, stay lined up. */
   pinOnCourtFirst: boolean;
 }) {
   const liveState = engine.liveState!;
