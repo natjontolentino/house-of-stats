@@ -10,13 +10,18 @@ import { computeBoxScore, type PlayerBoxLine, type TeamBoxLine } from "./boxScor
 import { computeTeamFoulsForPeriod, computePenaltyBoxStatus, type PenaltyBoxStatus } from "./derive";
 import { computeTimeoutBoxes, type TimeoutBox } from "./timeouts";
 import { AUTO_PAUSE_EVENT_TYPES } from "./clock";
-import { gameRoster } from "./gameSquad";
+import { lockedPlayers, playersUsed } from "./gameSquad";
 
 export interface TeamGameState {
   teamId: string;
   score: number;
   onCourtPlayerIds: string[];
+  /** Off court and able to come in. */
   benchPlayerIds: string[];
+  /** Players who have taken one of the game's places (logic/gameSquad.ts). */
+  usedPlayerIds: string[];
+  /** Listed players who can't come in because every place is taken. */
+  lockedPlayerIds: string[];
   disqualifiedPlayerIds: string[];
   teamFoulCount: number;
   penaltyStatus: PenaltyBoxStatus;
@@ -122,11 +127,9 @@ export function computeLiveGameState(input: {
     [awayId]: Array.from(computeOnCourt(events, awayId)),
   };
 
-  const rosterByTeam = gameRoster(events, input.rosterByTeam);
-
   const { players, teams } = computeBoxScore({
     events,
-    rosterByTeam,
+    rosterByTeam: input.rosterByTeam,
     onCourtByTeam,
     settings: input.settings,
   });
@@ -138,13 +141,17 @@ export function computeLiveGameState(input: {
       currentPeriod,
       input.settings.period_structure_quarters,
     );
-    const roster = rosterByTeam[teamId] ?? [];
+    const roster = input.rosterByTeam[teamId] ?? [];
     const onCourt = onCourtByTeam[teamId] ?? [];
+    const used = playersUsed(events, teamId);
+    const locked = lockedPlayers(used, roster);
     return {
       teamId,
       score: teams[teamId]?.score ?? 0,
       onCourtPlayerIds: onCourt,
-      benchPlayerIds: roster.filter((id) => !onCourt.includes(id)),
+      benchPlayerIds: roster.filter((id) => !onCourt.includes(id) && !locked.includes(id)),
+      usedPlayerIds: Array.from(used),
+      lockedPlayerIds: locked,
       disqualifiedPlayerIds: computeDisqualified(players, teamId),
       teamFoulCount: foulCount,
       penaltyStatus: computePenaltyBoxStatus(foulCount, input.settings.fouls_before_team_penalty),

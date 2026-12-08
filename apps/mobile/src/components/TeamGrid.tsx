@@ -106,10 +106,16 @@ export function TeamGridRows({
   const roster = bundle.rosterByTeam[teamId] ?? [];
   const jerseys = bundle.jerseyByPlayer;
 
+  const lockedSet = new Set(teamState.lockedPlayerIds);
   let orderedIds = sortByJersey(roster, jerseys);
   if (pinOnCourtFirst) {
+    // On court, then the bench, then anyone locked out by the 15-player limit.
     const onCourtSet = new Set(teamState.onCourtPlayerIds);
-    orderedIds = [...orderedIds.filter((id) => onCourtSet.has(id)), ...orderedIds.filter((id) => !onCourtSet.has(id))];
+    orderedIds = [
+      ...orderedIds.filter((id) => onCourtSet.has(id)),
+      ...orderedIds.filter((id) => !onCourtSet.has(id) && !lockedSet.has(id)),
+      ...orderedIds.filter((id) => lockedSet.has(id)),
+    ];
   }
 
   const highlightForTeam = (column: "AST" | "OREB" | "DREB") =>
@@ -125,12 +131,13 @@ export function TeamGridRows({
         const disqualified = teamState.disqualifiedPlayerIds.includes(playerId);
         const selected =
           engine.selectedNameForSwap?.teamId === teamId && engine.selectedNameForSwap?.playerId === playerId;
+        const locked = lockedSet.has(playerId);
 
         return (
-          <View key={playerId} style={[styles.row, !onCourt && styles.rowDim]}>
+          <View key={playerId} style={[styles.row, !onCourt && styles.rowDim, locked && styles.rowLocked]}>
             <Text style={[styles.cellText, colJersey, { fontFamily: gridFont() }]}>{jerseys[playerId]}</Text>
             <Pressable
-              style={[colName, selected ? styles.nameSelectedBg : onCourt && styles.nameOnCourtBg]}
+              style={[colName, styles.nameCell, selected ? styles.nameSelectedBg : onCourt && styles.nameOnCourtBg]}
               onPress={() => engine.tapPlayerName(teamId, playerId)}
               onLongPress={() => {
                 Alert.alert(player.nickname, "Player options", [
@@ -150,6 +157,7 @@ export function TeamGridRows({
                 {player.nickname}
                 {disqualified ? " ⛔" : ""}
               </Text>
+              {locked && <Text style={styles.lockedTag}>15 MAX</Text>}
             </Pressable>
             <Text style={[styles.cellText, colNarrow, { fontFamily: gridFont() }]}>{p.points}</Text>
 
@@ -368,6 +376,10 @@ const styles = StyleSheet.create({
     borderColor: "#eee",
   },
   rowDim: { opacity: 0.45 },
+  // Grayed out, unlike an ordinary bench row which is only faded.
+  rowLocked: { backgroundColor: "#8e8e98", opacity: 0.6 },
+  nameCell: { flexDirection: "row", alignItems: "center" },
+  lockedTag: { fontSize: 9, fontWeight: "700", color: "#1a1a2e", paddingHorizontal: 3 },
   // Fix B3: on-court players need a positive/affirmative highlight, not
   // just bench dimming. Applied to the name cell specifically so it reads
   // clearly even in poor gym lighting without competing with the amber
@@ -377,6 +389,6 @@ const styles = StyleSheet.create({
   teamRow: { backgroundColor: "#f3f3f6" },
   totalsRow: { backgroundColor: "#eaeaf0" },
   cellText: { textAlign: "center", fontSize: 13, fontVariant: ["tabular-nums"] },
-  nameText: { textAlign: "left", fontWeight: "600", paddingHorizontal: 4 },
+  nameText: { textAlign: "left", fontWeight: "600", paddingHorizontal: 4, flexShrink: 1 },
   nameSelected: { color: "#7a4a00" },
 });

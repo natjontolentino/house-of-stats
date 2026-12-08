@@ -1,5 +1,6 @@
 import type { EventType, NewGameEvent, PayloadOf } from "../types/events";
 import { validateEventPayload } from "../types/events";
+import { PLAYER_LIMIT_MESSAGE } from "./gameSquad";
 
 export interface CreateEventParams<T extends EventType> {
   gameId: string;
@@ -53,7 +54,7 @@ export const SUBSTITUTE_DISQUALIFIED_MESSAGE =
 export const DISQUALIFIED_PLAYER_STAT_MESSAGE =
   "This player has fouled out or been ejected. Choose a substitute before recording more stats.";
 
-export type SubstitutionRejectionReason = "out_not_on_court" | "in_already_on_court" | "in_disqualified";
+export type SubstitutionRejectionReason = "out_not_on_court" | "in_already_on_court" | "in_disqualified" | "in_over_limit";
 
 export interface SubstitutionValidation {
   valid: boolean;
@@ -76,6 +77,7 @@ export function validateSubstitution(
   playerOut: string,
   playerIn: string,
   disqualifiedPlayerIds: string[],
+  lockedPlayerIds: string[] = [],
 ): SubstitutionValidation {
   if (!onCourtPlayerIds.includes(playerOut)) {
     return { valid: false, reason: "out_not_on_court" };
@@ -86,6 +88,9 @@ export function validateSubstitution(
   if (!canSubstituteIn(playerIn, disqualifiedPlayerIds)) {
     return { valid: false, reason: "in_disqualified" };
   }
+  if (lockedPlayerIds.includes(playerIn)) {
+    return { valid: false, reason: "in_over_limit" };
+  }
   return { valid: true };
 }
 
@@ -93,4 +98,5 @@ export const SUBSTITUTION_REJECTION_MESSAGES: Record<SubstitutionRejectionReason
   out_not_on_court: "That player is not currently on court.",
   in_already_on_court: "That player is already on court.",
   in_disqualified: SUBSTITUTE_DISQUALIFIED_MESSAGE,
+  in_over_limit: PLAYER_LIMIT_MESSAGE,
 };

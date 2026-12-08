@@ -38,8 +38,7 @@ export function MinutesPeekPanel({
               ].map(([teamId, name]) => (
                 <View key={teamId} style={{ marginBottom: 16 }}>
                   <Text style={styles.teamName}>{name}</Text>
-                  {/* Only players in this game have a line. */}
-                  {(bundle.rosterByTeam[teamId] ?? []).filter((id) => liveState?.players[id]).map((playerId) => {
+                  {(bundle.rosterByTeam[teamId] ?? []).map((playerId) => {
                     const p = liveState?.players[playerId];
                     const player = bundle.players[playerId] as { nickname: string };
                     return (

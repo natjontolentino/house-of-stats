@@ -6,7 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import { useFonts, RobotoCondensed_400Regular, RobotoCondensed_700Bold } from "@expo-google-fonts/roboto-condensed";
 import { GameListScreen } from "./src/screens/GameListScreen";
 import { LoginScreen } from "./src/screens/LoginScreen";
-import { LineupSetupScreen, type StartingLineups } from "./src/screens/LineupSetupScreen";
+import { LineupSetupScreen } from "./src/screens/LineupSetupScreen";
 import { TrackerScreen } from "./src/screens/TrackerScreen";
 import { CompanionClockScreen } from "./src/screens/CompanionClockScreen";
 import { downloadAndClaimGame, createPracticeGameBundle, GameLockedError, GameClaimError } from "./src/sync/downloadBundle";
@@ -20,7 +20,7 @@ type Screen =
   | { name: "list" }
   | { name: "loading" }
   | { name: "lineup"; gameId: string; bundle: CachedGameBundle }
-  | { name: "tracking"; gameId: string; bundle: CachedGameBundle; startingLineups?: StartingLineups }
+  | { name: "tracking"; gameId: string; bundle: CachedGameBundle; startingLineups?: { home: string[]; away: string[] } }
   | { name: "companion"; gameId: string };
 
 export default function App() {
@@ -187,8 +187,13 @@ function AppInner() {
       <View style={styles.root}>
         <LineupSetupScreen
           bundle={screen.bundle}
-          onStart={(startingLineups) =>
-            setScreen({ name: "tracking", gameId: screen.gameId, bundle: screen.bundle, startingLineups })
+          onStart={(homeFive, awayFive) =>
+            setScreen({
+              name: "tracking",
+              gameId: screen.gameId,
+              bundle: screen.bundle,
+              startingLineups: { home: homeFive, away: awayFive },
+            })
           }
         />
         <StatusBar style="dark" />

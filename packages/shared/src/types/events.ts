@@ -4,7 +4,6 @@
  * the reducer, and the server must never diverge on this union.
  */
 import { z } from "zod";
-import { MAX_PLAYERS_PER_GAME } from "../logic/gameSquad";
 
 export const EVENT_TYPES = [
   "period_start",
@@ -65,11 +64,7 @@ const substitutionPayload = z.object({
 });
 const timeoutPayload = z.object({ slot_index: z.number().int().nonnegative() });
 const ejectionPayload = z.object({ reason: z.string() });
-// squad_ids: who is playing, recorded only for a team with more players than a game allows (logic/gameSquad.ts).
-const lineupSetPayload = z.object({
-  player_ids: z.array(z.string()).length(5),
-  squad_ids: z.array(z.string()).max(MAX_PLAYERS_PER_GAME).optional(),
-});
+const lineupSetPayload = z.object({ player_ids: z.array(z.string()).length(5) });
 const eventVoidedPayload = z.object({
   voids_client_uuid: z.string(),
   reason: z.string().optional(),

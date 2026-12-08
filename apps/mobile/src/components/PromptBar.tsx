@@ -125,6 +125,9 @@ export function PromptOverlay({ engine }: { engine: GameEngine }) {
     const ready = outCount > 0 && outCount === inCount;
     const outCapped = outCount >= maxCount;
     const inCapped = inCount >= maxCount;
+    // Worth mentioning only once the 15-player limit could stop someone on this list.
+    const limitNear = prompt.newPlayerIds.length > prompt.placesLeft;
+    const placesTaken = prompt.chosenIn.filter((id) => prompt.newPlayerIds.includes(id)).length >= prompt.placesLeft;
     return (
       <View style={[styles.overlayBar, styles.promptBar]}>
         <Text style={styles.promptText}>
@@ -161,11 +164,14 @@ export function PromptOverlay({ engine }: { engine: GameEngine }) {
               );
             })}
           </View>
-          <Text style={styles.promptSubLabel}>Coming in (bench)</Text>
+          <Text style={styles.promptSubLabel}>
+            Coming in (bench)
+            {limitNear ? ` · 15 limit: only ${prompt.placesLeft} who haven't played can still come in` : ""}
+          </Text>
           <View style={styles.optionsRow}>
             {prompt.benchOptions.map((opt) => {
               const selected = prompt.chosenIn.includes(opt.playerId);
-              const disabled = !selected && inCapped;
+              const disabled = !selected && (inCapped || (placesTaken && prompt.newPlayerIds.includes(opt.playerId)));
               return (
                 <Pressable
                   key={opt.playerId}

@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseAdminClient } from "../../../../../../lib/supabaseAdminClient";
-import { buildMissCorrections, cleanCount, exceedsPlayerLimit, filterVoidedEvents, isCorrectionEvent, type GameEvent } from "@courtstats/shared";
+import { buildMissCorrections, cleanCount, exceedsPlayerLimit, filterVoidedEvents, isCorrectionEvent, playersUsed, type GameEvent } from "@courtstats/shared";
 
 type Kind = "two" | "three" | "ft";
 const MAX_EVENTS_PER_SUBMIT = 400;
@@ -61,7 +61,7 @@ export async function addMissesAction(formData: FormData) {
   const played = filterVoidedEvents(events);
   for (const teamId of [game!.home_team_id as string, game!.away_team_id as string]) {
     const ids = entries.filter((e) => e.teamId === teamId).map((e) => e.playerId);
-    if (exceedsPlayerLimit(played, teamId, ids)) back(gameId, "error=limit");
+    if (exceedsPlayerLimit(playersUsed(played, teamId), ids)) back(gameId, "error=limit");
   }
 
   const deviceId = recordingDevice(events);

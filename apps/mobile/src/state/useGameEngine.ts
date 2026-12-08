@@ -17,6 +17,9 @@ import {
   DISQUALIFIED_PLAYER_STAT_MESSAGE,
   validateSubstitution,
   SUBSTITUTION_REJECTION_MESSAGES,
+  exceedsPlayerLimit,
+  MAX_PLAYERS_PER_GAME,
+  PLAYER_LIMIT_MESSAGE,
   type GameEvent,
   type EventType,
   type LiveGameState,
@@ -33,7 +36,6 @@ import {
 import { pushUnsyncedEvents, type SyncStatus } from "../sync/syncEngine";
 import { STAT_CELLS, type StatCellKey } from "./statCells";
 import type { PromptState } from "./promptTypes";
-import type { StartingLineups } from "../screens/LineupSetupScreen";
 import { ZONE_PICK_TIMEOUT_MS, type ZonePick } from "./zonePick";
 import { loadShotZonesEnabled, saveShotZonesEnabled } from "./advancedSettings";
 import { isPracticeGameId } from "./practiceMode";
@@ -397,6 +399,11 @@ export function useGameEngine(gameId: string, bundle: CachedGameBundle, deviceId
         return;
       }
 
+      if (teamState.lockedPlayerIds.includes(playerId)) {
+        setPrompt({ kind: "message", text: PLAYER_LIMIT_MESSAGE });
+        return;
+      }
+
       // Implicit substitution prompt (spec 6.5): tapping a bench player's stat
       // cell means a substitution was missed — record it, then the stat.
       const bench = bundle.players[playerId] as { nickname: string } | undefined;
@@ -446,6 +453,11 @@ export function useGameEngine(gameId: string, bundle: CachedGameBundle, deviceId
   /** W/T ladder — tap steps up, long-press steps down (spec 6.6). */
   const tapWt = useCallback(
     async (teamId: string, playerId: string | null) => {
+      const teamState = teamId === game.home_team_id ? liveState?.home : liveState?.away;
+      if (playerId && teamState?.lockedPlayerIds.includes(playerId)) {
+        setPrompt({ kind: "message", text: PLAYER_LIMIT_MESSAGE });
+        return;
+      }
       const subjectEvents = filterVoidedEvents(events).filter(
         (e) => e.team_id === teamId && e.player_id === playerId && (e.event_type === "warning" || e.event_type === "technical"),
       );
@@ -459,7 +471,7 @@ export function useGameEngine(gameId: string, bundle: CachedGameBundle, deviceId
       }
       haptic("tap");
     },
-    [events, appendEvent, haptic],
+    [events, liveState, game.home_team_id, appendEvent, haptic],
   );
 
   const longPressWt = useCallback(
@@ -480,16 +492,23 @@ export function useGameEngine(gameId: string, bundle: CachedGameBundle, deviceId
   // is the defense-in-depth guard for spec fix A3 ("six players on court"):
   // no caller, current or future, can add a player without removing one.
   const performSubstitution = useCallback(
-    async (teamId: string, playerOut: string, playerIn: string) => {
-      if (!liveState) return;
+    async (teamId: string, playerOut: string, playerIn: string): Promise<boolean> => {
+      if (!liveState) return false;
       const teamState = teamId === game.home_team_id ? liveState.home : liveState.away;
-      const result = validateSubstitution(teamState.onCourtPlayerIds, playerOut, playerIn, teamState.disqualifiedPlayerIds);
+      const result = validateSubstitution(
+        teamState.onCourtPlayerIds,
+        playerOut,
+        playerIn,
+        teamState.disqualifiedPlayerIds,
+        teamState.lockedPlayerIds,
+      );
       if (!result.valid) {
         setPrompt({ kind: "message", text: SUBSTITUTION_REJECTION_MESSAGES[result.reason!] });
-        return;
+        return false;
       }
       await appendEvent("substitution", teamId, null, { player_in: playerIn, player_out: playerOut });
       haptic("tap");
+      return true;
     },
     [liveState, game.home_team_id, appendEvent, haptic],
   );
@@ -537,7 +556,8 @@ export function useGameEngine(gameId: string, bundle: CachedGameBundle, deviceId
     async (chosenOutPlayerId: string) => {
       if (prompt.kind !== "implicit_substitution") return;
       const { teamId, benchPlayerId, pendingCell } = prompt;
-      await performSubstitution(teamId, chosenOutPlayerId, benchPlayerId);
+      // A refused substitution leaves its explanation up and records nothing.
+      if (!(await performSubstitution(teamId, chosenOutPlayerId, benchPlayerId))) return;
       setPrompt({ kind: "none" });
       if (pendingCell) {
         await recordCellForPlayer(pendingCell.key as StatCellKey, teamId, benchPlayerId);
@@ -582,6 +602,8 @@ export function useGameEngine(gameId: string, bundle: CachedGameBundle, deviceId
         teamId,
         onCourtOptions: teamState.onCourtPlayerIds.map(label),
         benchOptions: teamState.benchPlayerIds.filter((id) => !teamState.disqualifiedPlayerIds.includes(id)).map(label),
+        newPlayerIds: teamState.benchPlayerIds.filter((id) => !teamState.usedPlayerIds.includes(id)),
+        placesLeft: Math.max(0, MAX_PLAYERS_PER_GAME - teamState.usedPlayerIds.length),
         chosenOut: [],
         chosenIn: [],
       });
@@ -609,6 +631,8 @@ export function useGameEngine(gameId: string, bundle: CachedGameBundle, deviceId
         return { ...prev, chosenIn: prev.chosenIn.filter((id) => id !== playerId) };
       }
       if (prev.chosenIn.length >= prev.onCourtOptions.length) return prev;
+      const newChosen = prev.chosenIn.filter((id) => prev.newPlayerIds.includes(id)).length;
+      if (prev.newPlayerIds.includes(playerId) && newChosen >= prev.placesLeft) return prev;
       return { ...prev, chosenIn: [...prev.chosenIn, playerId] };
     });
   }, []);
@@ -630,8 +654,18 @@ export function useGameEngine(gameId: string, bundle: CachedGameBundle, deviceId
     const teamState = teamId === game.home_team_id ? liveState?.home : liveState?.away;
     if (!teamState) return;
     const onCourtSnapshot = onCourtOptions.map((o) => o.playerId);
+    if (exceedsPlayerLimit(teamState.usedPlayerIds, chosenIn)) {
+      setPrompt({ kind: "message", text: PLAYER_LIMIT_MESSAGE });
+      return;
+    }
     for (let i = 0; i < chosenOut.length; i++) {
-      const result = validateSubstitution(onCourtSnapshot, chosenOut[i], chosenIn[i], teamState.disqualifiedPlayerIds);
+      const result = validateSubstitution(
+        onCourtSnapshot,
+        chosenOut[i],
+        chosenIn[i],
+        teamState.disqualifiedPlayerIds,
+        teamState.lockedPlayerIds,
+      );
       if (!result.valid) {
         setPrompt({ kind: "message", text: SUBSTITUTION_REJECTION_MESSAGES[result.reason!] });
         return;
@@ -781,12 +815,12 @@ export function useGameEngine(gameId: string, bundle: CachedGameBundle, deviceId
 
   // --- pre-game (spec 6.13) ---
   const startGame = useCallback(
-    async ({ home, away, homeSquad, awaySquad }: StartingLineups) => {
+    async (homeStartingFive: string[], awayStartingFive: string[]) => {
       const initialClock = settings.clock_mode === "off" ? null : defaultClockMsForPeriod(1, settings);
       clockMsRef.current = initialClock;
       setClockMsState(initialClock);
-      await appendEvent("lineup_set", game.home_team_id, null, { player_ids: home, squad_ids: homeSquad });
-      await appendEvent("lineup_set", game.away_team_id, null, { player_ids: away, squad_ids: awaySquad });
+      await appendEvent("lineup_set", game.home_team_id, null, { player_ids: homeStartingFive });
+      await appendEvent("lineup_set", game.away_team_id, null, { player_ids: awayStartingFive });
       await appendEvent("period_start", null, null, { period: 1 });
     },
     [appendEvent, game.home_team_id, game.away_team_id, settings],

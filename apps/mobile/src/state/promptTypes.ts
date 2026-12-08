@@ -32,6 +32,9 @@ export type PromptState =
       onCourtOptions: Array<{ playerId: string; name: string; jersey: string }>;
       /** Bench snapshot taken when the picker opened — the pool of players selectable to come in. */
       benchOptions: Array<{ playerId: string; name: string; jersey: string }>;
+      /** Bench players who haven't played yet; each one brought in takes one of the game's remaining places. */
+      newPlayerIds: string[];
+      placesLeft: number;
       /** Chosen so far, in pick order — paired index-for-index with chosenIn on confirm (counts must match). */
       chosenOut: string[];
       chosenIn: string[];
