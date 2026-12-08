@@ -4,7 +4,8 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseAdminClient } from "../../../../../../lib/supabaseAdminClient";
-import { buildMissCorrections, cleanCount, exceedsPlayerLimit, filterVoidedEvents, isCorrectionEvent, playersUsed, type GameEvent } from "@courtstats/shared";
+import { isHeldByPhone } from "../../../../../../lib/abandonedGame";
+import { appearsInGame, buildMissCorrections, cleanCount, exceedsPlayerLimit, filterVoidedEvents, isCorrectionEvent, playersUsed, type GameEvent } from "@courtstats/shared";
 
 type Kind = "two" | "three" | "ft";
 const MAX_EVENTS_PER_SUBMIT = 400;
@@ -83,6 +84,82 @@ export async function addMissesAction(formData: FormData) {
 
   refresh();
   back(gameId, `added=${rows.length}`);
+}
+
+/**
+ * Gives one player's whole game (stats, fouls, time on court) to a teammate who
+ * didn't play, for when the wrong player was recorded. See logic/reassign.ts.
+ */
+export async function movePlayerStatsAction(formData: FormData) {
+  const gameId = formData.get("gameId");
+  const teamId = formData.get("teamId");
+  const from = formData.get("fromPlayerId");
+  const to = formData.get("toPlayerId");
+  if (typeof gameId !== "string" || typeof teamId !== "string" || typeof from !== "string" || typeof to !== "string") return;
+  if (!from || !to || from === to) back(gameId, "error=movepick");
+
+  const { supabase, events } = await loadGameEvents(gameId);
+  const { data: game } = await supabase.from("game").select("home_team_id, away_team_id, status, lock_expires_at").eq("id", gameId).single();
+  if (!game || events.length === 0) back(gameId, "error=empty");
+  if (isHeldByPhone(game!)) back(gameId, "error=live");
+  if (teamId !== game!.home_team_id && teamId !== game!.away_team_id) back(gameId, "error=movepick");
+
+  const { data: roster } = await supabase.from("roster_entry").select("player_id").eq("team_id", teamId).in("player_id", [from, to]);
+  if ((roster ?? []).length !== 2) back(gameId, "error=movepick");
+
+  const played = filterVoidedEvents(events);
+  if (!appearsInGame(played, from)) back(gameId, "error=movepick");
+  if (appearsInGame(played, to)) back(gameId, "error=moveplayed");
+
+  const deviceId = recordingDevice(events);
+  if (!deviceId) back(gameId, "error=empty");
+
+  const { error } = await supabase.from("game_event").insert({
+    client_uuid: randomUUID(),
+    game_id: gameId,
+    sequence: events[events.length - 1].sequence + 1,
+    event_type: "player_reassigned",
+    team_id: teamId,
+    player_id: null,
+    period: Math.max(...events.map((e) => e.period)),
+    clock_ms: null,
+    payload: { from_player_id: from, to_player_id: to, source: "admin_correction" },
+    recorded_by_device_id: deviceId,
+  });
+  if (error) back(gameId, "error=failed");
+
+  refresh();
+  back(gameId, "moved=1");
+}
+
+/** Puts a moved player's stats back, by voiding the move. */
+export async function undoMoveAction(formData: FormData) {
+  const gameId = formData.get("gameId");
+  const moveUuid = formData.get("moveUuid");
+  if (typeof gameId !== "string" || typeof moveUuid !== "string") return;
+
+  const { supabase, events } = await loadGameEvents(gameId);
+  const voided = events.some((e) => e.event_type === "event_voided" && (e.payload as { voids_client_uuid?: string }).voids_client_uuid === moveUuid);
+  const move = events.find((e) => e.event_type === "player_reassigned" && e.client_uuid === moveUuid);
+  const deviceId = recordingDevice(events);
+  if (!move || voided || !deviceId) back(gameId, "error=nothing");
+
+  const { error } = await supabase.from("game_event").insert({
+    client_uuid: randomUUID(),
+    game_id: gameId,
+    sequence: events[events.length - 1].sequence + 1,
+    event_type: "event_voided",
+    team_id: null,
+    player_id: null,
+    period: move!.period,
+    clock_ms: null,
+    payload: { voids_client_uuid: moveUuid, reason: "admin_correction_undo" },
+    recorded_by_device_id: deviceId,
+  });
+  if (error) back(gameId, "error=failed");
+
+  refresh();
+  back(gameId, "moveundone=1");
 }
 
 function matchesKind(evt: GameEvent, kind: Kind): boolean {

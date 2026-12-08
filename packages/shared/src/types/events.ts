@@ -31,6 +31,7 @@ export const EVENT_TYPES = [
   "lineup_set",
   "game_finalized",
   "event_voided",
+  "player_reassigned",
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -97,6 +98,8 @@ export const EVENT_PAYLOAD_SCHEMAS = {
   lineup_set: lineupSetPayload,
   game_finalized: empty,
   event_voided: eventVoidedPayload,
+  // Added by the organizer on the website, never by the tracker (logic/reassign.ts).
+  player_reassigned: z.object({ from_player_id: z.string(), to_player_id: z.string() }),
 } satisfies Record<EventType, z.ZodTypeAny>;
 
 export type PayloadOf<T extends EventType> = z.infer<(typeof EVENT_PAYLOAD_SCHEMAS)[T]>;

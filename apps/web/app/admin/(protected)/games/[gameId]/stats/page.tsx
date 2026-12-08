@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { fetchGameBundle } from "../../../../../../lib/gameData";
 import {
+  appearsInGame,
   computeLiveGameState,
   displayPlayerName,
   filterVoidedEvents,
@@ -10,7 +11,8 @@ import {
   MAX_PLAYERS_PER_GAME,
   type GameEvent,
 } from "@courtstats/shared";
-import { addMissesAction, undoCorrectionsAction } from "./actions";
+import { addMissesAction, movePlayerStatsAction, undoCorrectionsAction, undoMoveAction } from "./actions";
+import { ConfirmButton } from "../../../../../../components/admin/ConfirmButton";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,9 @@ const MESSAGES: Record<string, string> = {
   toomany: "That's too many at once. Add them in smaller batches.",
   failed: "The corrections couldn't be saved. Nothing was changed — please try again.",
   nothing: "There was nothing left to undo.",
+  movepick: "Nothing was moved: choose who has the stats and who they belong to.",
+  moveplayed: "Nothing was moved: that player already has plays in this game.",
+  live: "A tracker phone is tracking this game right now. Close the game on the phone (or wait a few minutes), then try again.",
   limit: `Nothing was added: only ${MAX_PLAYERS_PER_GAME} players per team can play in a game, and that team is already full. Check that you picked the right player.`,
 };
 
@@ -28,6 +33,12 @@ function pct(made: number, attempted: number): string {
 }
 
 const numberInput = { width: 64, padding: "6px 8px", borderRadius: 6, border: "1px solid var(--border-strong)", textAlign: "center" } as const;
+
+/** Moves of one player's stats to another that haven't been undone. */
+function activeMoves(events: GameEvent[]) {
+  const voided = new Set(events.filter((e) => e.event_type === "event_voided").map((e) => (e.payload as { voids_client_uuid?: string }).voids_client_uuid));
+  return events.filter((e) => e.event_type === "player_reassigned" && !voided.has(e.client_uuid));
+}
 
 /** Correction events grouped as "player · kind · how many", so a whole batch can be undone in one click. */
 function groupCorrections(events: GameEvent[]) {
@@ -50,7 +61,7 @@ export default async function CorrectStatsPage({
   searchParams,
 }: {
   params: { gameId: string };
-  searchParams: { added?: string; undone?: string; error?: string };
+  searchParams: { added?: string; undone?: string; moved?: string; moveundone?: string; error?: string };
 }) {
   const bundle = await fetchGameBundle(params.gameId);
   if (!bundle) notFound();
@@ -62,6 +73,8 @@ export default async function CorrectStatsPage({
     settings: bundle.settings,
   });
   const corrections = groupCorrections(bundle.events);
+  const played = filterVoidedEvents(bundle.events);
+  const moves = activeMoves(bundle.events);
   const name = (id: string) => (bundle.players[id] ? displayPlayerName(bundle.players[id], bundle.settings) : "?");
 
   const teams = [
@@ -89,12 +102,85 @@ export default async function CorrectStatsPage({
           Undid {searchParams.undone} correction{searchParams.undone === "1" ? "" : "s"}.
         </p>
       )}
+      {(searchParams.moved || searchParams.moveundone) && (
+        <p role="status" className="card" style={{ padding: "10px 14px", marginBottom: 14, color: "var(--green)", fontWeight: 600 }}>
+          {searchParams.moved
+            ? "Stats moved. The box score, season stats and player pages now show them under the new player."
+            : "Move undone. The stats are back with the original player."}
+        </p>
+      )}
       {searchParams.error && MESSAGES[searchParams.error] && (
         <p role="alert" className="card" style={{ padding: "10px 14px", marginBottom: 14, color: "var(--red)", fontWeight: 600 }}>
           {MESSAGES[searchParams.error]}
         </p>
       )}
 
+      <section style={{ marginBottom: 28 }}>
+        <h2 className="section-title">Move stats to another player</h2>
+        <p style={{ margin: "0 0 10px", fontSize: 13.5, color: "var(--muted)" }}>
+          For when the wrong player was recorded. Everything from this game (points, fouls, minutes) moves to a teammate who has
+          nothing recorded in it. Other games don&apos;t change, and you can undo it.
+        </p>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {teams.map((team) => {
+            const ids = bundle.rosterByTeam[team.id] ?? [];
+            const option = (id: string) => {
+              const p = liveState.players[id];
+              return (
+                <option key={id} value={id}>
+                  #{bundle.jerseyByPlayer[id]} {name(id)}
+                  {appearsInGame(played, id) && p ? ` (${p.points} pts, ${p.reboundsTotal} reb, ${p.personalFouls} fouls)` : ""}
+                </option>
+              );
+            };
+            return (
+              <form key={team.id} className="card" style={{ padding: "12px 14px", display: "flex", alignItems: "end", gap: 10, flexWrap: "wrap" }}>
+                <input type="hidden" name="gameId" value={bundle.game.id} />
+                <input type="hidden" name="teamId" value={team.id} />
+                <strong style={{ flexBasis: "100%" }}>{team.label}</strong>
+                {(
+                  [
+                    { field: "fromPlayerId", label: "Stats are now with", list: ids.filter((id) => appearsInGame(played, id)) },
+                    { field: "toPlayerId", label: "They belong to", list: ids.filter((id) => !appearsInGame(played, id)) },
+                  ] as const
+                ).map(({ field, label, list }) => (
+                  <label key={field} style={{ display: "flex", flexDirection: "column", gap: 4, flex: "1 1 220px", fontSize: 12.5 }}>
+                    {label}
+                    <select name={field} defaultValue="" style={{ padding: "8px", borderRadius: 6, border: "1px solid var(--border-strong)" }}>
+                      <option value="">Choose a player</option>
+                      {list.map(option)}
+                    </select>
+                  </label>
+                ))}
+                <ConfirmButton
+                  formAction={movePlayerStatsAction}
+                  message={`Move this game's stats to the other ${team.label} player you chose?`}
+                  style={{ padding: "9px 14px", borderRadius: 6, border: "1px solid var(--border-strong)", fontWeight: 600, cursor: "pointer" }}
+                >
+                  Move stats
+                </ConfirmButton>
+              </form>
+            );
+          })}
+          {moves.map((m) => {
+            const { from_player_id, to_player_id } = m.payload as unknown as { from_player_id: string; to_player_id: string };
+            return (
+              <form key={m.client_uuid} action={undoMoveAction} className="card" style={{ padding: "10px 14px", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                <input type="hidden" name="gameId" value={bundle.game.id} />
+                <input type="hidden" name="moveUuid" value={m.client_uuid} />
+                <span style={{ flex: 1 }}>
+                  Moved: <strong>{name(from_player_id)}</strong> → <strong>{name(to_player_id)}</strong>
+                </span>
+                <button type="submit" className="button-secondary" style={{ fontSize: 12, padding: "6px 10px" }}>
+                  Undo
+                </button>
+              </form>
+            );
+          })}
+        </div>
+      </section>
+
+      <h2 className="section-title">Add missed shots</h2>
       <p className="card" style={{ padding: "12px 16px", margin: "0 0 18px", fontSize: 13.5, background: "var(--amber-bg)", borderColor: "var(--amber)" }}>
         Use this to add plays the stat-keeper <strong>missed</strong>, such as missed shots. For each player, type how many
         <strong> extra</strong> misses to add — not the total. Their made shots, points and the final score don&apos;t change; field

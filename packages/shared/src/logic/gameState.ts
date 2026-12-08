@@ -11,6 +11,7 @@ import { computeTeamFoulsForPeriod, computePenaltyBoxStatus, type PenaltyBoxStat
 import { computeTimeoutBoxes, type TimeoutBox } from "./timeouts";
 import { AUTO_PAUSE_EVENT_TYPES } from "./clock";
 import { lockedPlayers, playersUsed } from "./gameSquad";
+import { applyReassignments } from "./reassign";
 
 export interface TeamGameState {
   teamId: string;
@@ -41,7 +42,10 @@ export interface LiveGameState {
   isFinalized: boolean;
 }
 
-/** Events that void an earlier event are excluded from every derived view (spec 6.12). */
+/**
+ * The events as every derived view should read them: voided events removed
+ * (spec 6.12) and any "move stats to another player" applied.
+ */
 export function filterVoidedEvents(events: GameEvent[]): GameEvent[] {
   const voidedClientUuids = new Set<string>();
   for (const evt of events) {
@@ -50,9 +54,9 @@ export function filterVoidedEvents(events: GameEvent[]): GameEvent[] {
       voidedClientUuids.add(voids);
     }
   }
-  return events
-    .filter((e) => e.event_type !== "event_voided")
-    .filter((e) => !voidedClientUuids.has(e.client_uuid));
+  return applyReassignments(
+    events.filter((e) => e.event_type !== "event_voided").filter((e) => !voidedClientUuids.has(e.client_uuid)),
+  );
 }
 
 function computeOnCourt(events: GameEvent[], teamId: string): Set<string> {
